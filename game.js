@@ -13,7 +13,7 @@ const KCOL = {Banjarsari:'#9b74b8', Jebres:'#d6ab2a', Laweyan:'#e07a45', 'Pasar 
 let M = null, KN = {}, ADJ = [], MAKO = null;
 
 /* ---------------- DATA ---------------- */
-const STK = {dishub:'Dishub', disdag:'Dinas Perdagangan', dlh:'DLH', dinsos:'Dinas Sosial', dinkes:'Dinas Kesehatan', dpupr:'DPUPR', dpmptsp:'DPMPTSP (perizinan)', dkpp:'DKPP (pangan & pertanian)', disdik:'Dinas Pendidikan', bpbd:'BPBD', damkar:'Damkar', kecamatan:'Kecamatan', kelurahan:'Kelurahan', polresta:'Polresta', kodim:'Kodim', kesbangpol:'Kesbangpol', dukcapil:'Dispendukcapil', pdam:'Perumda Air Minum Toya Wening', pln:'PLN (instansi vertikal)', bnn:'BNN Kota Surakarta'};
+const STK = {dishub:'Dishub', disdag:'Dinas Perdagangan', dlh:'DLH', dinsos:'Dinas Sosial', dinkes:'Dinas Kesehatan', dpupr:'DPUPR', dpmptsp:'DPMPTSP (perizinan)', dkpp:'DKPP (pangan & pertanian)', disdik:'Dinas Pendidikan', bpbd:'BPBD', damkar:'Damkar', kecamatan:'Kecamatan', kelurahan:'Kelurahan', polresta:'Polresta', kodim:'Kodim', kesbangpol:'Kesbangpol', dukcapil:'Dispendukcapil', disbudpar:'Disbudpar', pdam:'Perumda Air Minum Toya Wening', pln:'PLN (instansi vertikal)', bnn:'BNN Kota Surakarta'};
 // Tingkat kesulitan pelanggar (fiktif, tanpa menyebut organisasi nyata)
 const TIER = [
  {n:'Warga biasa, kooperatif', k:0, col:'#3ec46d'},
@@ -54,11 +54,11 @@ const AT = {
  pelajar:{n:'Pelajar berseragam di tempat umum saat jam sekolah', c:'PLJ', col:'#6c8cff', g:'tibum', ps:'Pasal 36 ayat (1) huruf e, h', L:ladder(['Teguran lisan','TT','Pembinaan (panggil orang tua & sekolah)']), need:4, stk:['disdik'], h:[8,13], w:3, sla:120, kel:['Manahan','Sriwedari','Purwosari','Jebres','Kestalan'], who:'Beberapa pelajar'},
  reklame:{n:'Spanduk / baliho tanpa izin', c:'RKL', col:'#b06ee6', g:'gakda', ps:'Pasal 29 ayat (1) huruf a', L:ladder(['Teguran lisan','TT','Pencopotan & pembersihan','Penghentian kegiatan','Pembongkaran','Denda administratif Rp1–5jt']), need:4, angkut:'ringan', stk:['dpmptsp'], h:[6,18], w:5, sla:360, who:'Pemasang'},
  bangunan:{n:'Bangunan di trotoar / sempadan sungai', c:'BGN', col:'#c95a5a', g:'gakda', ps:'Pasal 26 huruf b–c, sanksi Pasal 28', L:ladder(['Teguran lisan','TT','Pembinaan','Pembatasan kegiatan pembangunan','Penghentian pekerjaan pembangunan','Pembongkaran bangunan']), need:16, angkut:'berat', heavy:'Pembongkaran', stk:['dpupr','kecamatan','kelurahan'], h:[8,16], w:2, sla:720, kel:['Sangkrah','Semanggi','Joyotakan','Pucang Sawit','Jebres','Mojosongo','Serengan'], who:'Pemilik bangunan'},
- hiburan:{n:'Tempat hiburan / keramaian tanpa izin', c:'HBR', col:'#e35da0', g:'gakda', ps:'Pasal 32 ayat (2)', L:ladder(['Teguran lisan','TT','Penghentian sementara / penyegelan','Penghentian tetap kegiatan']), need:6, stk:['dpmptsp','polresta'], h:[21,28], w:2, sla:120, who:'Pengelola'},
- mirasjual:{n:'Penjualan minuman beralkohol tanpa izin', c:'MRS', col:'#b8323a', g:'gakda', ps:'Pasal 25 ayat (1) huruf b', L:ladder(['Teguran lisan','TT','Penghentian sementara kegiatan','Penghentian tetap kegiatan','Pembekuan perizinan berusaha','Pencabutan perizinan berusaha','Denda administratif Rp1–10jt']), need:6, angkut:'ringan', stk:['dpmptsp','polresta'], h:[18,27], w:2, sla:150, who:'Pemilik warung'},
+ hiburan:{n:'Tempat hiburan / keramaian tanpa izin', c:'HBR', col:'#e35da0', g:'gakda', ps:'Pasal 32 ayat (2)', L:ladder(['Teguran lisan','TT','Penghentian sementara / penyegelan','Penghentian tetap kegiatan']), need:6, stk:['dpmptsp','polresta', 'disbudpar'], h:[21,28], w:2, sla:120, who:'Pengelola'},
+ mirasjual:{n:'Penjualan minuman beralkohol tanpa izin', c:'MRS', col:'#b8323a', g:'gakda', ps:'Pasal 25 ayat (1) huruf b', L:ladder(['Teguran lisan','TT','Penghentian sementara kegiatan','Penghentian tetap kegiatan','Pembekuan perizinan berusaha','Pencabutan perizinan berusaha','Denda administratif Rp1–10jt']), need:6, angkut:'ringan', stk:['dpmptsp','polresta', 'disbudpar'], h:[18,27], w:2, sla:150, who:'Pemilik warung'},
  sungai:{n:'Buang sampah ke sungai / saluran', c:'SNG', col:'#2f8fd6', g:'gakda', ps:'Pasal 35 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Pembinaan & kerja sosial','Mengembalikan kondisi semula']), need:3, stk:['dlh'], h:[5,22], w:3, sla:300, kel:['Sangkrah','Semanggi','Mojo','Joyotakan','Pucang Sawit','Gilingan','Nusukan'], who:'Warga'},
  pangan:{n:'Penjualan pangan tidak layak konsumsi', c:'PGN', col:'#7aa84a', g:'gakda', ps:'Pasal 31 ayat (1) huruf a', L:ladder(['Teguran lisan','TT','Pembinaan','Penghentian sementara kegiatan','Penghentian tetap kegiatan','Denda administratif Rp1–10jt']), need:4, angkut:'ringan', stk:['dkpp','dinkes'], h:[6,18], w:2, sla:240, kel:['Sudiroprajan','Kampung Baru','Pasar Kliwon','Kemlayan','Jebres'], who:'Pedagang'},
- kos:{n:'Rumah kos melanggar ketentuan', c:'KOS', col:'#c77dff', g:'gakda', ps:'Pasal 39 ayat (1)', L:['Teguran tertulis','Pembekuan sementara kegiatan usaha','Penghentian tetap kegiatan usaha','Pencabutan izin', PPNS], need:6, stk:['kelurahan','dpmptsp'], h:[20,26], w:1.5, sla:300, kel:['Jebres','Kentingan','Pucang Sawit','Mojosongo','Manahan'], who:'Penyelenggara kos'},
+ kos:{n:'Rumah kos melanggar ketentuan', c:'KOS', col:'#c77dff', g:'gakda', ps:'Pasal 39 ayat (1)', L:['Teguran tertulis','Pembekuan sementara kegiatan usaha','Penghentian tetap kegiatan usaha','Pencabutan izin', PPNS], need:6, stk:['kelurahan','dpmptsp', 'disbudpar'], h:[20,26], w:1.5, sla:300, kel:['Jebres','Kentingan','Pucang Sawit','Mojosongo','Manahan'], who:'Penyelenggara kos'},
  pklbandel:{n:'PKL bandel kembali berjualan setelah ditertibkan', c:'PKB', col:'#ff7a1a', g:'tibum', ps:'Pasal 34 ayat (1) huruf c–d', L:ladder(['Teguran lisan','TT','Mengembalikan kondisi semula (angkut lapak)','Denda administratif Rp100rb–5jt']), need:10, angkut:'ringan', stk:['disdag','kelurahan'], h:[7,22], w:4, sla:180, kel:['Sriwedari','Purwosari','Kemlayan','Kampung Baru','Sudiroprajan','Manahan','Kestalan'], who:'Pedagang', hist:[3,4,5,6], tier:[2,2,5,5,1]},
  pengemis:{n:'Pengemis di persimpangan & pertokoan', c:'PGM', col:'#2fb6a3', g:'tibum', soc:1, ps:'Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Pembinaan (rujuk Dinas Sosial)','Denda administratif Rp100rb–5jt']), need:4, stk:['dinsos'], h:[7,22], w:4, sla:240, kel:['Sriwedari','Sudiroprajan','Kestalan','Kampung Baru','Manahan','Purwosari'], who:'Seorang ibu', tier:[0,1]},
  gelandangan:{n:'Gelandangan tidur di emperan / bawah jembatan', c:'GLD', col:'#1f9e8f', g:'tibum', soc:1, ps:'Pasal 20 ayat (1) huruf a & Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Mengembalikan keadaan semula (rujuk shelter Dinsos)']), need:4, stk:['dinsos','kelurahan'], h:[20,30], w:3, sla:300, kel:['Gilingan','Kestalan','Sudiroprajan','Jebres','Sangkrah'], who:'Seorang tunawisma', tier:[0,1]},
@@ -87,7 +87,7 @@ const AT = {
  demo:{n:'Unjuk rasa di depan Balaikota', c:'DMO', col:'#ff3d6e', g:'pam', ps:'Pasal 6 ayat (4) huruf d & g (pengamanan, penanganan unjuk rasa)', L:['Pengamanan persuasif & dialog','Bentuk barikade (PHH)','Pembubaran paksa'], rec:0, need:30, stk:['polresta','kodim'], h:[9,16], w:.5, sla:60, kel:['Kampung Baru'], who:'Massa aksi'},
  esk:{n:'Menawarkan jasa seks komersial di tempat umum', c:'ESK', col:'#c2185b', g:'tibum', soc:1, ps:'Pasal 24 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Pembinaan (rujuk Dinas Sosial)']), need:6, stk:['dinsos','polresta'], h:[20,28], w:1.2, sla:180, kel:['Gilingan','Kestalan','Setabelan','Jebres','Sangkrah'], who:'Seorang perempuan'},
  oplosan:{n:'Membuat / menjual minuman oplosan', c:'OPL', col:'#8e0000', g:'gakda', ps:'Pasal 25 ayat (1) huruf a', L:['Teguran lisan','Peringatan tertulis','Penghentian sementara kegiatan','Penghentian tetap kegiatan','Denda administratif Rp1–10 juta', PPNS], need:8, angkut:'ringan', stk:['polresta','dinkes'], h:[16,26], w:1, sla:240, kel:['Mojosongo','Semanggi','Mojo','Kadipiro','Joglo'], who:'Pemilik warung'},
- penginapan:{n:'Penginapan membiarkan praktik terlarang', c:'PNG', col:'#7b1fa2', g:'gakda', ps:'Pasal 37 ayat (1)', L:['Teguran tertulis','Pembekuan sementara kegiatan usaha','Penghentian tetap kegiatan usaha','Pencabutan izin','Denda administratif Rp500rb–5jt'], need:6, stk:['dpmptsp','kelurahan'], h:[19,27], w:.8, sla:600, kel:['Gilingan','Kestalan','Keprabon','Kepatihan Wetan'], who:'Pengelola penginapan'},
+ penginapan:{n:'Penginapan membiarkan praktik terlarang', c:'PNG', col:'#7b1fa2', g:'gakda', ps:'Pasal 37 ayat (1)', L:['Teguran tertulis','Pembekuan sementara kegiatan usaha','Penghentian tetap kegiatan usaha','Pencabutan izin','Denda administratif Rp500rb–5jt'], need:6, stk:['dpmptsp','kelurahan', 'disbudpar'], h:[19,27], w:.8, sla:600, kel:['Gilingan','Kestalan','Keprabon','Kepatihan Wetan'], who:'Pengelola penginapan'},
  tukanggigi:{n:'Praktik tukang gigi / pengobatan tanpa izin', c:'TGI', col:'#00897b', g:'gakda', ps:'Pasal 41 ayat (1)', L:['Teguran lisan','Teguran tertulis','Penghentian kegiatan'], need:3, stk:['dinkes'], h:[9,17], w:.6, sla:720, who:'Pemilik praktik'},
  jualhewan:{n:'Jual beli hewan di fasilitas umum', c:'JHW', col:'#a1887f', g:'gakda', ps:'Pasal 29 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Membersihkan & memulihkan kondisi semula','Penghentian kegiatan','Denda administratif Rp1–5 juta']), need:5, angkut:'ringan', stk:['dkpp','disdag'], h:[6,12], w:.8, sla:240, kel:['Pasar Kliwon','Sangkrah','Jebres','Nusukan'], who:'Pedagang hewan'},
  rokokpelajar:{n:'Pelajar merokok dengan seragam sekolah', c:'RKP', col:'#6d4c41', g:'tibum', ps:'Pasal 36 ayat (1) huruf d', L:['Teguran lisan','Teguran tertulis (surat ke sekolah)','Pembinaan bersama sekolah & orang tua'], need:3, stk:['disdik'], h:[7,15], w:1, sla:120, who:'Beberapa pelajar'},
@@ -172,6 +172,9 @@ const ACH = [
  ['bijak','Atasan yang Bijak','Tanyakan keperluan & putuskan tepat 3 pengajuan pinjaman anggota', s => (s.st.loanOK || 0) >= 3],
  ['walikota','Kepercayaan Wali Kota','Capai 2 arahan Wali Kota', s => (s.st.wk || 0) >= 2],
  ['mediator','Guyub Rukun','Serahkan 5 masalah antarwarga ke Kelurahan & Satlinmas', s => (s.st.wil || 0) >= 5],
+ ['sidang','Sidang di Mako','Gelar sidang tipiring bersama Pengadilan Negeri di kantor Satpol PP', s => (s.st.sidang || 0) >= 1],
+ ['kompak','Satuan yang Kompak','Laksanakan 4 kegiatan refreshing bersama personil', s => (s.st.refr || 0) >= 4],
+ ['sehat','Pimpinan yang Peduli Anggota','Tangani 3 personil sakit dengan memberi istirahat/berobat', s => (s.st.peduliSakit || 0) >= 3],
  ['dilema','Kepala Dingin','Ambil 5 keputusan tepat pada situasi mendesak', s => (s.st.dilOK || 0) >= 5],
  ['orak','Orak Kudu Satpol PP','Teruskan 5 aduan ke instansi yang benar-benar berwenang', s => (s.st.orak || 0) >= 5],
  ['integritas','Integritas Tanpa Kompromi','Tolak suap 3 kali', s => (s.st.tolak || 0) >= 3],
@@ -297,13 +300,16 @@ const KEY = 'satpolpp-solo-v02';
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 const FX = () => (ROLES.find(r => r.k === S.role) || ROLES[0]).fx;
+const DIFF = [{n: 'Mudah', spawn: .7, loss: .7, strikes: 3, thr: 15, budget: 1.25, drain: .8, d: 'Aduan lebih jarang, penalti ringan, 3 teguran sebelum mutasi.'}, {n: 'Normal', spawn: 1, loss: 1, strikes: 2, thr: 25, budget: 1, drain: 1, d: 'Seimbang.'}, {n: 'Sulit', spawn: 1.35, loss: 1.3, strikes: 2, thr: 35, budget: .8, drain: 1.2, d: 'Aduan lebih sering, warga cepat kecewa, anggaran ketat.'}];
+let pickDiff = 1;
+const DF = () => DIFF[S && S.diff != null ? S.diff : 1];
 function newGame(role, name) {
  const regu = REGU.map(([id, sh, danru], i) => ({id, sh, danru, n: id === 'TRC' ? 6 : 8, st: 100, sts: 'lepas', op: null, b: {skin: pick(['#c98d5e','#b97b50','#d39a6c','#c4875a']), cap: 'baret', uni: 'pdl', pips: 1, hijab: [2, 4].includes(i) ? '#2f3a2b' : null}}));
  PAMU.forEach(([id, asset, danru]) => regu.push({id, sh: -1, pam: asset, danru, n: PAM_N, st: 100, sts: 'pos', op: null, b: {skin: '#c98d5e', cap: 'baret', uni: 'pti', pips: 0}}));
  regu.forEach(g => { if (HOMEKEC[g.id]) g.home = HOMEKEC[g.id]; });
  const arm = [];
  for (const [t, V] of Object.entries(VT)) for (let i = 1; i <= V.count; i++) arm.push({id: `${V.p}-${i}`, t, sts: 'siaga'});
- S = {v: 4, mapK: 54, opd: OPD_DEF(), autoRingan: true, autoSebar: true, role, name, day: 1, min: 7 * 60, spd: 1, tib: 62, war: 64, ang: 50000000 * ((ROLES.find(r => r.k === role).fx.budget) || 1), xp: 0, regu, arm, adu: [], ops: [], hist: {}, guard: {}, nid: 1, log: [], ach: {}, hint: true,
+ S = {v: 4, diff: pickDiff, mapK: 54, opd: Object.assign(OPD_DEF(), role === 'linmas' ? {kelurahan: 80, kecamatan: 75} : {}), autoRingan: true, autoSebar: true, role, name, day: 1, min: 7 * 60, spd: 1, tib: 62, war: 64, ang: 50000000 * ((ROLES.find(r => r.k === role).fx.budget) || 1) * DIFF[pickDiff].budget, xp: 0, regu, arm, adu: [], ops: [], hist: {}, guard: {}, nid: 1, log: [], ach: {}, hint: true,
   st: {cases: 0, sop: 0, humanis: 0, fast: 0, koord: 0, social: 0, linmas: 0, nights: 0, clean: 0, cfd: 0, types: {}},
   td: {cases: 0, miss: 0, cost: 0, tib: 62, war: 64, sop: 0, sk: {}}, tut: 0};
  applyShift(true);
@@ -366,7 +372,7 @@ function applyShift(init) {
  const sh = curShift();
  for (const g of S.regu) {
   if (g.pam || g.sts === 'opsar') continue;
-  if (g.sh === sh) { if (g.sts === 'lepas') { g.sts = 'siaga'; g.st = 100; } }
+  if (g.sh === sh) { if (g.sts === 'lepas') { if (g.cuti && g.cd && g.cd.cuti === S.day && !init) continue; g.cuti = 0; g.sts = 'siaga'; g.st = 100; } }
   else if ((g.sts === 'standby' || g.sts === 'keliling') && !init) { const op = S.ops.find(o => o.id === g.op); if (op) recall(op, 'mako'); }
   else if ((g.sts === 'siaga' || g.sts === 'istirahat') && !g.tmp) { if (g.lembur) g.lembur = 0; g.sts = 'lepas'; }
  }
@@ -661,7 +667,7 @@ function sidangModal() {
  <div class="tbtn"><button class="btn pri" id="ok">Terima putusan & perbaiki diri</button></div>`, m => m.querySelector('#ok').onclick = () => { S.etik = 0; S.war = clamp(S.war - 5, 0, 100); S.xp = Math.max(0, S.xp - 100); logm('Sidang kode etik: sanksi pertama. Peringatan terakhir'); closeModal(); dirty.hud = 1; });
 }
 function gameOver(title, html, lesson) {
- if (S.over) return; S.over = 1; save(); SND.play('gong');
+ if (S.over) return; S.over = 1; S.spd = 0; fieldQ.length = 0; lapQ.length = 0; save(); SND.play('gong');
  modal(`<div class="sm">GAME OVER</div><h2>${title}</h2><p>${html}</p>
  <div class="chips" style="margin:10px 0">${[['Hari bertugas', S.day], ['Kasus selesai', S.st.cases], ['Bintang', '★ ' + (S.stars || 0)], ['Achievement', Object.keys(S.ach).length]].map(([n, v]) => `<div class="chip"><small>${n}</small><b style="font:700 22px 'Barlow Condensed'">${v}</b></div>`).join('')}</div>
  <div class="note">Pelajaran: ${lesson}</div>
@@ -675,12 +681,16 @@ const STM = [
  ['esteh', 'Belikan es teh', 'Segelas es teh manis untuk tiap anggota. Cepat & murah, bisa saat bertugas.', 5000, 15, 0],
  ['makan', 'Ajak makan siang', 'Makan bersama di warung terdekat, 45 menit. Stamina pulih banyak.', 25000, 35, 45],
  ['apres', 'Beri apresiasi', 'Pujian & ucapan terima kasih langsung dari pimpinan. Gratis, sekali sehari per regu.', 0, 12, 0],
- ['ishoma', 'Ishoma', 'Istirahat, sholat, makan 60 menit. Paling efektif di jam 11.30–13.00 atau 17.30–19.00.', 15000, 30, 60]];
+ ['ishoma', 'Ishoma', 'Istirahat, sholat, makan 60 menit. Paling efektif di jam 11.30–13.00 atau 17.30–19.00.', 15000, 30, 60],
+ ['liwet', 'Sego liwet', 'Sego liwet khas Solo dibungkus daun pisang, dimakan di pos. Bisa saat bertugas.', 15000, 22, 0],
+ ['sate', 'Sate kambing', 'Makan sate kambing bareng di warung sate. 40 menit, tenaga pulih banyak.', 40000, 40, 40],
+ ['tengkleng', 'Tengkleng', 'Tengkleng kambing hangat di Pasar Klewer. 35 menit, bikin semangat lagi.', 30000, 35, 35],
+ ['cuti', 'Berikan cuti 1 hari', 'Regu libur sampai jadwal shift berikutnya, pulang ke keluarga. Stamina penuh, tapi regu tidak bisa ditugaskan hari ini.', 0, 100, 0]];
 const ishomaJam = () => { const h = hour(); return (h >= 11.5 && h < 13) || (h >= 17.5 && h < 19); };
 function staminaModal(gid) {
  const g = S.regu.find(x => x.id === gid); g.cd = g.cd || {};
  const busy = ['jalan', 'lokasi', 'kembali'].includes(g.sts);
- const why = k => k === 'esteh' && g.cd.esteh > S.min ? `bisa lagi pukul ${tstr(g.cd.esteh)}` : k === 'apres' && g.cd.apres === S.day ? 'sudah diberikan hari ini' : (k === 'makan' || k === 'ishoma') && busy ? 'regu sedang menangani tugas' : g.restUntil > S.min && k !== 'apres' ? 'regu sedang istirahat' : '';
+ const why = k => (k === 'esteh' || k === 'liwet') && g.cd[k] > S.min ? `bisa lagi pukul ${tstr(g.cd[k])}` : k === 'cuti' && g.pam ? 'personil Pam Aset bergantian, tidak bisa cuti regu' : k === 'cuti' && g.cd.cuti && S.day - g.cd.cuti < 3 ? 'baru cuti, bisa lagi 3 hari setelahnya' : k === 'cuti' && busy ? 'regu sedang menangani tugas' : k === 'apres' && g.cd.apres === S.day ? 'sudah diberikan hari ini' : ['makan', 'ishoma', 'sate', 'tengkleng'].includes(k) && busy ? 'regu sedang menangani tugas' : g.restUntil > S.min && k !== 'apres' ? 'regu sedang istirahat' : '';
  modal(`<div class="sm">KESEJAHTERAAN PERSONIL · ${g.id === 'TRC' ? 'TIM TRC' : 'REGU ' + g.id} · ${g.n} personil</div><h2>Pulihkan stamina</h2>
  <div class="sm" style="display:flex;justify-content:space-between"><span>Stamina sekarang</span><b>${Math.round(g.st)}%</b></div><div class="bar2"><i style="width:${g.st}%;background:${g.st < 30 ? '#e8403a' : g.st < 60 ? '#ffcc00' : '#3ec46d'}"></i></div>
  <div class="sank" style="margin-top:10px">${STM.map(([k, n, d, c, v, m]) => { const w = why(k); return `<button data-k="${k}" ${w ? 'disabled style="opacity:.5"' : ''}><span><b>${n}</b> · +${k === 'ishoma' && ishomaJam() ? v + 12 : v}% stamina${m ? ' · ' + m + ' menit' : ''}<br><small class="sm">${d}${w ? ' · ' + w : ''}</small></span><span class="tag" style="background:#ffcc00;color:#111">${c ? rp(c * g.n * costMul()) : 'Gratis'}</span></button>`; }).join('')}</div>
@@ -692,12 +702,14 @@ function staminaModal(gid) {
 function stamina(g, k) {
  const D = STM.find(x => x[0] === k), cost = D[3] * g.n * costMul(); g.cd = g.cd || {};
  S.ang -= cost; S.td.cost += cost; S.st.stm = (S.st.stm || 0) + 1;
- if (k === 'esteh') { g.st = Math.min(100, g.st + 15); g.cd.esteh = S.min + 120; logm(`Es teh untuk ${g.id}: segar lagi (+15% stamina)`); toast('Es teh datang', `${g.n} gelas es teh manis untuk ${g.id}. "Matur nuwun, Ndan!"`); }
+ if (k === 'liwet') { g.st = Math.min(100, g.st + 22); g.cd.liwet = S.min + 180; logm(`Sego liwet untuk ${g.id} (+22% stamina)`); toast('Sego liwet datang', `${g.n} bungkus sego liwet untuk ${g.id}. "Wah, mantap, Ndan!"`); }
+ else if (k === 'cuti') { const o = S.ops.find(x => x.id === g.op); if (o && (o.kind === 'standby' || o.kind === 'keliling')) { o.veh.forEach(v => { const V = S.arm.find(x => x.id === v); if (V) V.sts = 'siaga'; }); S.ops.splice(S.ops.indexOf(o), 1); } g.sts = 'lepas'; g.op = null; g.cuti = 1; g.cd.cuti = S.day; g.st = 100; S.st.cuti = (S.st.cuti || 0) + 1; logm(`Regu ${g.id} diberi cuti sampai shift berikutnya`); toast('Cuti diberikan', `Regu ${g.id} pulang ke keluarga. Kembali bertugas dengan stamina penuh.`); }
+ else if (k === 'esteh') { g.st = Math.min(100, g.st + 15); g.cd.esteh = S.min + 120; logm(`Es teh untuk ${g.id}: segar lagi (+15% stamina)`); toast('Es teh datang', `${g.n} gelas es teh manis untuk ${g.id}. "Matur nuwun, Ndan!"`); }
  else if (k === 'apres') { const b = (S.streak3 || 0) >= 2 ? 20 : 12; g.st = Math.min(100, g.st + b); g.cd.apres = S.day; g.morale = S.day; S.war = clamp(S.war + .5, 0, 100); logm(`Apresiasi pimpinan untuk ${g.id} (+${b}% stamina)`); toast('Apresiasi', `Anggota ${g.id} bersemangat: "Siap, terima kasih, Ndan!"`); }
- else { const mins = D[5], bonus = D[4] + (k === 'ishoma' && ishomaJam() ? 12 : 0);
+ else { const mins = D[5], bonus = D[4] + (k === 'ishoma' && ishomaJam() ? 12 : 0) + ((k === 'sate' || k === 'tengkleng') && hour() >= 11 && hour() < 14 ? 5 : 0);
   g.restUntil = S.min + mins; g.restGain = bonus; g.restKind = k;
   if (g.sts === 'standby') g.rest = 1; else if (g.sts === 'siaga') g.sts = 'istirahat'; else if (g.sts === 'keliling') { const op = S.ops.find(o => o.id === g.op); if (op) recall(op, 'mako'); }
-  logm(`${g.id} ${k === 'makan' ? 'makan siang bersama' : 'ishoma'} ${mins} menit`); toast(k === 'makan' ? 'Makan siang' : 'Ishoma', `${g.id} beristirahat ${mins} menit, stamina +${bonus}% setelahnya`); }
+  const KN = {makan: 'makan siang bersama', ishoma: 'ishoma', sate: 'makan sate kambing', tengkleng: 'makan tengkleng'}; logm(`${g.id} ${KN[k]} ${mins} menit`); toast(D[1], `${g.id} beristirahat ${mins} menit, stamina +${bonus}% setelahnya`); }
  SND.play('success'); dirty.side = dirty.hud = 1; checkAch();
 }
 
@@ -839,8 +851,8 @@ function loanModal(L) {
 /* ---------- OPSAR: operasi besar ---------- */
 const OPSAR = {
  pgot: {n: 'Operasi Penjaringan PGOT', ps: 'Pasal 20 ayat (1) huruf a & Pasal 22 ayat (1) Perda 5/2025', types: ['pengemis', 'gelandangan', 'sulak', 'silver', 'pengamen', 'ri7'], thr: 4, stk: ['dinsos', 'polresta'], malam: 0, hasil: n => `${n} PGOT dijaring dan diserahkan ke rumah singgah Dinas Sosial untuk asesmen dan pembinaan.`},
- minol: {n: 'Operasi Pekat Miras & Oplosan', ps: 'Pasal 25 ayat (1) huruf a–c Perda 5/2025', types: ['mirasjual', 'oplosan', 'mabuk'], thr: 3, stk: ['polresta', 'dinkes'], malam: 1, hasil: n => `${n * 12} botol miras/oplosan disita dari ${n} warung tanpa izin. Pemilik membuat surat pernyataan, berkas diteruskan ke PPNS.`},
- esk: {n: 'Operasi Penertiban ESK & Pemondokan', ps: 'Pasal 24 ayat (1) huruf c, Pasal 37–40 Perda 5/2025', types: ['esk', 'penginapan', 'kos'], thr: 2, stk: ['dinsos', 'polresta', 'kelurahan'], malam: 1, hasil: n => `${n} orang terjaring dan dibina Dinas Sosial; ${Math.max(1, Math.round(n / 3))} penginapan/kos diberi teguran tertulis.`},
+ minol: {n: 'Operasi Pekat Miras & Oplosan', ps: 'Pasal 25 ayat (1) huruf a–c Perda 5/2025', types: ['mirasjual', 'oplosan', 'mabuk'], thr: 3, stk: ['polresta', 'dinkes', 'disbudpar'], malam: 1, hasil: n => `${n * 12} botol miras/oplosan disita dari ${n} warung tanpa izin. Pemilik membuat surat pernyataan, berkas diteruskan ke PPNS.`},
+ esk: {n: 'Operasi Penertiban ESK & Pemondokan', ps: 'Pasal 24 ayat (1) huruf c, Pasal 37–40 Perda 5/2025', types: ['esk', 'penginapan', 'kos'], thr: 2, stk: ['dinsos', 'polresta', 'kelurahan', 'disbudpar'], malam: 1, hasil: n => `${n} orang terjaring dan dibina Dinas Sosial; ${Math.max(1, Math.round(n / 3))} penginapan/kos diberi teguran tertulis.`},
  dbhcht: {n: 'Operasi Gempur Rokok Ilegal (DBHCHT)', ps: 'UU 39/2007 tentang Cukai; kegiatan penegakan hukum didanai DBHCHT bersama Bea Cukai', types: ['_rokok'], thr: 3, stk: ['polresta', 'disdag'], malam: 0, hasil: n => `${n * 140} batang rokok tanpa pita cukai ditemukan di ${n} toko. Barang & pemilik diserahkan ke Bea Cukai Surakarta untuk proses lebih lanjut.`},
  pkl: {n: 'Operasi Penertiban PKL Serentak', ps: 'Pasal 34 ayat (1) Perda 5/2025', types: ['pkl', 'pklbandel', 'takjil', 'coffee'], thr: 5, stk: ['disdag', 'dishub', 'kecamatan'], malam: 0, hasil: n => `${n} lapak di fasilitas umum ditata; ${Math.round(n / 2)} PKL didaftarkan ke lokasi resmi Dinas Perdagangan.`},
  reklame: {n: 'Operasi Sapu Bersih Reklame & Atribut', ps: 'Pasal 29 ayat (1) huruf a & Pasal 18 ayat (1) huruf b Perda 5/2025', types: ['reklame', 'atribut', 'vandal'], thr: 4, stk: ['dpmptsp', 'kesbangpol'], malam: 0, hasil: n => `${n * 6} spanduk, baliho, dan atribut liar diturunkan dan diangkut ke gudang Mako.`},
@@ -943,11 +955,13 @@ function opsarEnd() {
 function pimpPanel() {
  let h = '';
  if (S.opsar) { const O = OPSAR[S.opsar.k]; h += `<div class="card" style="border-color:#ff6b6b"><div class="row"><b>🚨 OPSAR BERLANGSUNG</b><span class="sm">sampai ${tstr(S.opsar.end)}</span></div><div class="sm">${O.n} · ${S.opsar.kc ? 'Kec. ' + S.opsar.kc : 'seluruh kota'} · ${S.opsar.regu.join(', ')}</div></div>`; }
- h += `<div class="card"><div class="row"><b>Penilaian kinerja</b><span class="sm">${S.strike ? `${S.strike}/2 teguran` : 'belum ada teguran'}</span></div><div class="sm">Dua teguran kinerja dari ${atasanOf()} (target gagal atau kepercayaan warga di bawah 25% saat akhir hari) = <b>mutasi acak</b> ke unit lain dan permainan berakhir.</div></div>`;
+ h += `<div class="card"><div class="row"><b>Penilaian kinerja</b><span class="sm">${S.strike || 0}/${DF().strikes} teguran · level ${DF().n}</span></div><div class="sm">${DF().strikes} teguran kinerja dari ${atasanOf()} (target gagal atau kepercayaan warga di bawah ${DF().thr}% saat akhir hari) = <b>mutasi acak</b> ke unit lain dan permainan berakhir.</div></div>`;
+ if ((S.perkara || []).length || (S.binaan || []).length) h += `<div class="card"><div class="row"><b>Urusan di kantor</b></div>${(S.perkara || []).length ? `<div class="sm">⚖️ ${S.perkara.length} perkara tipiring menunggu sidang. Temui Pak Harjo di Ruang PPNS (Kantor Mako) untuk mengundang Pengadilan Negeri, jam 08.00–15.00.</div>` : ''}${(S.binaan || []).length ? `<div class="sm">🧑‍🏫 ${S.binaan.length} warga binaan menunggu di Ruang Pembinaan (Bu Sinta).</div>` : ''}<div class="row"><button class="btn" id="bToOff">Ke Kantor Mako</button></div></div>`;
  if (S.wk && !S.wk.done) h += `<div class="card" style="border-color:#ffcc00"><div class="row"><b>📌 Arahan ${S.wk.by || 'Wali Kota'}</b><span class="sm">batas H${Math.floor(S.wk.due / 1440) + 1} ${tstr(S.wk.due)}</span></div><div class="sm">${esc(S.wk.txt)}</div>${S.wk.nomiss ? '' : `<div class="bar2"><i style="width:${S.wk.prog / S.wk.need * 100}%;background:#ffcc00"></i></div><div class="sm">${S.wk.prog}/${S.wk.need}</div>`}</div>`;
  if (isPimp()) {
   (S.loanQ || []).forEach(L => { h += `<div class="card"><div class="row"><b>💳 Pengajuan pinjaman</b><span class="sm">${L.src}</span></div><div class="sm">${esc(L.nm)} · Regu ${L.reg} · ${rp(L.amt)}</div><div class="row"><button class="btn pri" data-loan="${L.id}">Tinjau pengajuan</button></div></div>`; });
   for (const [b, K] of Object.entries(KABID)) h += `<div class="card"><div class="row"><b>Perintah ke ${K.n}</b><span class="sm">${esc(K.nm)}</span></div>${ORD[b].map(([k, n, d]) => `<div class="sm" style="margin-top:4px">${d}</div><div class="row"><button class="btn" data-ord="${b}:${k}">${n}</button></div>`).join('')}</div>`;
+  h += `<div class="card"><div class="row"><b>Kegiatan refreshing</b><span class="sm">${HARI[dow()]} ${tstr(S.min)}</span></div><div class="sm">Tambah energi seluruh personil lewat kegiatan kebersamaan.</div>${REFR.map(F => `<div class="row" style="margin-top:4px"><button class="btn" data-refr="${F.k}" ${F.ok() && (S.refDay || {})[F.k] !== S.day ? '' : 'style="opacity:.55"'}>${F.n}</button><span class="sm">+${F.st}% · ${F.when}</span></div>`).join('')}</div>`;
   h += `<div class="card"><div class="row"><b>Operasi besar (opsar)</b></div><div class="sm">Opsar dilakukan saat masalah sudah gawat dan perlu penanganan besar-besaran. Gunakan kajian Kabid PPUD sebelum memutuskan.</div><div class="row"><button class="btn" data-ord="ppud:kajian">Minta kajian Kabid PPUD</button><button class="btn pri" id="bOpsar" ${S.opsar ? 'disabled' : ''}>Rencanakan opsar</button></div></div>`;
  } else if (S.role === 'ppud') {
   h += `<div class="card"><div class="row"><b>Usulan operasi besar (opsar)</b></div><div class="sm">Sebagai Kabid PPUD, Anda berwenang mengusulkan opsar kepada Kasatpol PP. Kasatpol PP bisa menyetujui atau menolak. Opsar hanya untuk masalah gawat.</div><div class="row"><button class="btn" id="bKaji">Petakan kegawatan</button><button class="btn pri" id="bUsul" ${S.opsar ? 'disabled' : ''}>Susun usulan opsar</button></div></div>`;
@@ -956,7 +970,9 @@ function pimpPanel() {
 }
 function bindPimp(pl) {
  pl.querySelectorAll('[data-ord]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.ord.split(':'); kabidOrder(x, y); });
+ pl.querySelectorAll('[data-refr]').forEach(b => b.onclick = () => refreshing(b.dataset.refr));
  pl.querySelectorAll('[data-loan]').forEach(b => b.onclick = () => loanModal((S.loanQ || []).find(L => L.id === +b.dataset.loan)));
+ const tf = pl.querySelector('#bToOff'); if (tf) tf.onclick = () => $('#bOff').click();
  const o = pl.querySelector('#bOpsar'); if (o) o.onclick = () => opsarPlan();
  const k = pl.querySelector('#bKaji'); if (k) k.onclick = opsarKajian;
  const u = pl.querySelector('#bUsul'); if (u) u.onclick = () => opsarPlan(null, 1);
@@ -970,7 +986,7 @@ function wilModal(a) {
 function wilResolve(a) {
  const T = AT[a.type], K = M.kel[a.kel];
  if (T.wil) {
-  a.sts = 'selesai'; S.war = clamp(S.war + 1.5, 0, 100); opdAdj('kelurahan', 2); S.st.wil = (S.st.wil || 0) + 1; S.xp += 10;
+  const kl = S.role === 'linmas'; a.sts = 'selesai'; S.war = clamp(S.war + (kl ? 2.5 : 1.5), 0, 100); opdAdj('kelurahan', kl ? 3.5 : 2); opdAdj('kecamatan', kl ? 1.5 : .5); S.st.wil = (S.st.wil || 0) + 1; S.xp += kl ? 18 : 10;
   const hasil = pick(['Lurah mengundang kedua pihak ke balai RW. Setelah musyawarah, mereka bersalaman dan sepakat menjaga kerukunan.', 'Satlinmas dan Ketua RT memediasi. Kedua warga sepakat dengan aturan bersama yang ditandatangani di atas meterai.', 'Masalah diselesaikan secara kekeluargaan di rumah Ketua RW dengan disaksikan Bhabinkamtibmas.']);
   modal(`<div class="sm">LAPORAN KELURAHAN ${esc(K.n).toUpperCase()}</div><h2>Selesai di tingkat wilayah</h2><div class="note" style="border-left:4px solid #3ec46d">${hasil}</div><p class="sm">Personil Satpol PP tetap fokus pada pelanggaran Perda. Kepercayaan Kelurahan naik.</p><div class="tbtn"><button class="btn pri" id="ok">Siap</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
   logm(`Aduan #${a.id} (${T.n}) dimediasi Kelurahan ${esc(K.n)} & Satlinmas`); SND.play('success');
@@ -989,7 +1005,7 @@ const atasanOf = () => isPimp() ? 'Wali Kota' : ['pgtt', 'ppud', 'linmas', 'adum
 function strike(why) {
  S.strike = (S.strike || 0) + 1; S.strikeLog = S.strikeLog || []; S.strikeLog.push(`Hari ke-${S.day}: ${why}`);
  logm(`<b style="color:#ff6b6b">Catatan kinerja dari ${atasanOf()}:</b> ${why}`);
- if (S.strike >= 2) return mutasi();
+ if (S.strike >= DF().strikes) return mutasi();
  toast(`Teguran ${atasanOf()}`, `${why}. Teguran pertama: kegagalan berikutnya berujung mutasi.`); SND.play('fail');
 }
 function mutasi() {
@@ -1059,6 +1075,43 @@ function dilema(k) {
  }));
 }
 
+/* ---------- personil sakit ---------- */
+const SAKIT = ['demam tinggi dan menggigil saat apel', 'diare sejak semalam', 'kakinya terkilir saat penertiban kemarin', 'sesak napas setelah patroli siang terik', 'tekanan darahnya naik, wajahnya pucat', 'flu berat dan batuk terus-menerus'];
+function sakitEvent() {
+ const gs = S.regu.filter(g => !g.pam && g.id !== 'LMS' && g.n > 3 && g.sts !== 'lepas' && !g.cuti); if (!gs.length) return;
+ const g = pick(gs), nm = pick(NAMA_ANG.slice(1)), why = pick(SAKIT), lelah = g.st < 40;
+ S.spd = 0; SND.play('alert');
+ modal(`<div class="sm">LAPORAN DANRU ${g.id} · ${tstr(S.min)}</div><h2>🤒 Personil sakit</h2><div class="note" style="border-left:4px solid #ffcc00">"Izin, Ndan. ${esc(nm)} ${why}.${lelah ? ' Regu kami memang sudah kelelahan beberapa hari ini.' : ''} Mohon petunjuk."</div>
+ <div class="sank"><button data-s="obat"><span><b>Antar berobat ke puskesmas/RS & beri istirahat</b> · regu berkurang 1 orang selama 1–2 hari</span></button>
+ <button data-s="pulang"><span><b>Izinkan pulang istirahat</b> · regu berkurang 1 orang hari ini</span></button>
+ <button data-s="paksa"><span><b>Tetap bertugas</b>, personil sedang kurang</span></button></div>`, m => m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+  const c = b.dataset.s; closeModal(); S.sick = S.sick || [];
+  if (c === 'paksa') { g.st = Math.max(0, g.st - 12); S.st.paksa = (S.st.paksa || 0) + 1; if (Math.random() < .5) { g.n -= 1; S.sick.push({g: g.id, until: S.min + 4320}); S.war = clamp(S.war - 2, 0, 100); setTimeout(() => toast('Kondisi memburuk', `${nm} pingsan di lapangan dan harus dirawat 3 hari. Regu ${g.id} kekurangan personil.`), 400); logm(`${esc(nm)} (Regu ${g.id}) dirawat 3 hari setelah dipaksa bertugas`); } else toast('Tetap bertugas', `${nm} bertahan, tapi semangat regu ${g.id} turun.`); }
+  else { const d = c === 'obat' ? 1440 + Math.random() * 1440 : 720; g.n -= 1; S.sick.push({g: g.id, until: S.min + d}); g.st = Math.min(100, g.st + (c === 'obat' ? 6 : 3)); S.st.peduliSakit = (S.st.peduliSakit || 0) + 1; if (c === 'obat') { S.ang -= 250000; } toast(c === 'obat' ? 'Dirawat' : 'Pulang istirahat', `${nm} ${c === 'obat' ? 'diperiksa dan diberi obat' : 'pulang beristirahat'}. Rekan-rekannya merasa diperhatikan.`); logm(`${esc(nm)} (Regu ${g.id}) ${c === 'obat' ? 'berobat' : 'izin sakit'}`); }
+  dirty.side = dirty.hud = 1; checkAch();
+ }));
+}
+function sakitTick() { if (!S.sick || !S.sick.length) return; const back = S.sick.filter(x => x.until <= S.min); S.sick = S.sick.filter(x => x.until > S.min); back.forEach(x => { const g = S.regu.find(y => y.id === x.g); if (g) { g.n += 1; logm(`Satu anggota Regu ${g.id} sudah sehat dan kembali bertugas`); } }); if (back.length) dirty.side = 1; }
+/* ---------- kegiatan refreshing (keputusan pimpinan) ---------- */
+const dow = () => (S.day - 1) % 7; // 0 = Senin ... 4 = Jumat
+const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const REFR = [
+ {k: 'kurve', n: 'Kurve (kerja bakti) bersama', d: 'Bersih-bersih Mako dan lingkungan sekitar bersama seluruh personil. Kebersamaan naik, kantor jadi nyaman.', st: 12, war: 1, cost: 500000, ok: () => hour() >= 6 && hour() < 10, when: 'pagi 06.00–10.00'},
+ {k: 'senam', n: 'Senam Jumat pagi', d: 'Senam bersama di halaman Mako setiap Jumat pagi. Badan bugar, kekompakan terjaga.', st: 18, war: 0, cost: 300000, ok: () => dow() === 4 && hour() >= 6 && hour() < 9, when: 'Jumat 06.00–09.00'},
+ {k: 'sepeda', n: 'Bersepeda bersama', d: 'Gowes bersama keliling Kota Solo, sekalian menyapa warga. Personil segar, warga melihat Satpol PP yang dekat dengan masyarakat.', st: 15, war: 2, cost: 400000, ok: () => (dow() >= 5 || hour() < 7) && hour() >= 5 && hour() < 10, when: 'Sabtu/Minggu pagi, atau hari biasa sebelum 07.00'},
+ {k: 'sarapan', n: 'Sarapan bersama', d: 'Sarapan nasi liwet, soto, dan wedang jahe bersama sebelum apel. Murah, cepat, dan mendekatkan pimpinan dengan anggota.', st: 14, war: 0, cost: 800000, ok: () => hour() >= 5.5 && hour() < 8.5, when: 'pagi 05.30–08.30'}];
+function refreshing(k) {
+ const F = REFR.find(x => x.k === k); S.refDay = S.refDay || {};
+ if (S.refDay[k] === S.day) return toast(F.n, 'Kegiatan ini sudah dilaksanakan hari ini.');
+ if (!F.ok()) return toast(F.n, `Hanya bisa dilaksanakan ${F.when}. Sekarang ${HARI[dow()]} ${tstr(S.min)}.`);
+ const cost = F.cost * costMul(); S.refDay[k] = S.day; S.ang -= cost; S.td.cost += cost; S.war = clamp(S.war + F.war, 0, 100);
+ S.regu.filter(g => g.sts !== 'lepas').forEach(g => g.st = Math.min(100, g.st + F.st));
+ S.st.refr = (S.st.refr || 0) + 1; SND.play('achieve');
+ logm(`Kegiatan ${F.n}: stamina seluruh personil bertugas +${F.st}%`);
+ modal(`<div class="sm">KEGIATAN KEBERSAMAAN · ${HARI[dow()]} ${tstr(S.min)}</div><h2>${F.n}</h2><div class="note" style="border-left:4px solid #3ec46d">${F.d}</div><div class="sm">Stamina personil bertugas +${F.st}%${F.war ? ` · kepercayaan warga +${F.war}` : ''} · biaya ${rp(cost)}</div><div class="tbtn"><button class="btn pri" id="ok">Kembali bertugas</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
+ dirty.side = dirty.hud = 1; checkAch();
+}
+
 /* ---------------- resolution ---------------- */
 function needOf(a) { const T = AT[a.type]; return Math.round(T.need * (1 + (a.tier >= 0 ? TIER[a.tier].k : 0) * .25)); }
 function recIdx(a) { const T = AT[a.type]; return T.rec !== undefined ? T.rec : Math.min(S.hist[a.key] || 0, T.L.length - 1); }
@@ -1078,7 +1131,7 @@ function resolve(a, op, ch, ap) {
  if (ok) notes.push(['ok', `Sesuai tahapan sanksi ${T.ps} Perda 5/2025`]);
  else if (diff < 0) { tib *= .4; war = 1; notes.push(['warn', `Terlalu lunak. Riwayat pelanggar menunjukkan tahap berikutnya: "${L[rec]}"`]); }
  else { tib *= 1.1; war = -3 * diff * (fx.harsh || 1); addTension(8 * diff, 'tindakan dinilai berlebihan'); notes.push(['bad', `Melompati tahapan (seharusnya "${L[rec]}"). Warga menilai tindakan berlebihan`]); }
- if (isPPNS) S.berkas = (S.berkas || 0) + 1;
+ if (isPPNS) { S.berkas = (S.berkas || 0) + 1; S.perkara = S.perkara || []; S.perkara.push({id: S.nid++, who: a.who, type: a.type, ps: T.ps, day: S.day, kel: M.kel[a.kel].n, tier: a.tier}); notes.push(['info', 'Berkas masuk antrean perkara. Sidang tipiring bisa digelar di Mako bersama Pengadilan Negeri (Ruang PPNS)']); }
  if (isPPNS && fx.ppns) { war = Math.max(war, 1); tib *= 1.3; notes.push(['ok', 'Berkas dilimpahkan ke PPNS dengan rapi']); }
  if (/paksa|barikade/i.test(L[ch]) && T.g === 'pam' && ch === 2) { war -= 6 * (fx.harsh || 1); notes.push(['bad', 'Pembubaran paksa memicu kritik di media sosial']); }
  if (ok && ch <= 1 && fx.soft) war *= fx.soft;
@@ -1140,6 +1193,7 @@ function resolve(a, op, ch, ap) {
  S.stars = (S.stars || 0) + stars; S.st.sd = S.st.sd || [0, 0, 0]; S.st.sd[stars - 1]++; S.td.stars = (S.td.stars || 0) + stars;
  if (stars === 3) { S.streak3 = (S.streak3 || 0) + 1; S.st.best3 = Math.max(S.st.best3 || 0, S.streak3); war += 1; tib += 1; inv.forEach(k => opdAdj(k, 1)); opdAdj('kelurahan', 1); opdAdj('kecamatan', .5); notes.unshift(['ok', `<b>Penanganan sempurna ★★★</b> · ${S.streak3} kasus sempurna berturut-turut. Bonus ketertiban & kepercayaan`]); }
  else { S.streak3 = 0; if (stars === 1) { war -= 1; notes.unshift(['bad', '<b>Salah langkah ★</b> · tahapan sanksi, pendekatan, atau koordinasi belum tepat. Pelajari catatan di bawah']); } else notes.unshift(['info', '<b>Cukup baik ★★</b> · masih ada yang bisa diperbaiki']); }
+ if (war < 0) war *= DF().loss;
  S.tib = clamp(S.tib + tib, 0, 100); S.war = clamp(S.war + war, 0, 100);
  const xp = Math.round((stars === 3 ? 40 : stars === 2 ? 20 : 5) * (fx.xp || 1));
  S.xp += xp; S.st.cases++; S.td.cases++; S.st.types[a.type] = 1;
@@ -1150,7 +1204,10 @@ function resolve(a, op, ch, ap) {
  a.sts = 'selesai'; op.ph = 'lokasi'; op.done = 1;
  S.gudang = S.gudang || []; S.binaan = S.binaan || [];
  if (/kondisi semula|angkut|Pencopotan|Pengangkutan|Penertiban|Pembongkaran/i.test(L[ch]) && T.g !== 'linmas') { const item = {pkl: 'Gerobak & lapak PKL', pklbandel: 'Gerobak & tenda PKL', coffee: 'Kursi, meja & payung coffee shop', reklame: 'Baliho & spanduk', atribut: `Bendera ${a.org || 'partai'}`, rumija: 'Material di ruang milik jalan', mirasjual: 'Minuman beralkohol tanpa izin', pangan: 'Bahan pangan tidak layak', takjil: 'Lapak pasar takjil', gazebo: 'Rangka gazebo'}[a.type] || 'Barang bukti pelanggaran'; S.gudang.push({id: S.nid++, item, owner: a.who, kel: M.kel[a.kel] ? M.kel[a.kel].n : '', day: S.day, sp: false}); notes.push(['info', `Barang diamankan ke gudang Mako: ${item}`]); }
- if (/Pembinaan|rujuk/i.test(L[ch]) && a.tier >= 0) { S.binaan.push({id: S.nid++, who: a.who, type: a.type, day: S.day}); notes.push(['info', 'Pelanggar dibawa ke Ruang Pembinaan di Mako']); }
+ if (/Pembinaan|rujuk/i.test(L[ch]) && a.tier >= 0) {
+  if (op.binaKantor || /rujuk/i.test(L[ch])) { if (op.binaKantor) { S.binaan.push({id: S.nid++, who: a.who, type: a.type, day: S.day, tier: a.tier}); notes.push(['info', 'Pelanggar dibawa ke Ruang Pembinaan di Mako. Selesaikan pembinaannya di kantor (Bu Sinta)']); if (a.tier >= 2) { war += .5; notes.push(['ok', 'Pelanggar alot dibina di kantor: efek jera lebih kuat']); } } }
+  else { notes.push(['info', 'Pembinaan dilakukan di tempat']); if (a.tier >= 2) notes.push(['warn', 'Pelanggar alot cukup dibina di tempat, kemungkinan mengulang lebih besar']); }
+ }
  if (/pernyataan/.test(L[ch])) { const g2 = (S.gudang || []).find(x => x.owner === a.who && !x.sp); if (g2) g2.sp = true; }
  S.td.sk[L[ch]] = (S.td.sk[L[ch]] || 0) + 1;
  logm(`Kasus #${a.id} selesai: ${esc(L[ch])} (${'★'.repeat(stars)})`);
@@ -1167,15 +1224,15 @@ function step(dm) {
  S.min += dm;
  if (S.min >= S.day * 1440) { S.day++; dayEnd(prevDay); }
  const h = hour();
- const rate = (h >= 6 && h < 22 ? 1 / 30 : 1 / 65) * (1 + (70 - S.tib) / 90);
+ const rate = (h >= 6 && h < 22 ? 1 / 30 : 1 / 65) * (1 + (70 - S.tib) / 90) * DF().spawn;
  if (Math.random() < rate * dm) spawn();
  for (const a of S.adu) {
   if (a.sts !== 'baru') continue;
   const T = AT[a.type];
-  if (!a.esc && S.min - a.t > T.sla) { a.esc = 1; a.sev++; S.war = clamp(S.war - 3, 0, 100); S.tib = clamp(S.tib - 2, 0, 100); logm(`Aduan #${a.id} viral di media sosial`); SND.play('viral'); toast('Aduan viral', `${T.n} di ${esc(aduLoc(a))} belum ditindaklanjuti`); dirty.side = 1; }
+  if (!a.esc && S.min - a.t > T.sla) { a.esc = 1; a.sev++; S.war = clamp(S.war - 3, 0, 100); S.tib = clamp(S.tib - 2, 0, 100); S.war = clamp(S.war - 3 * (DF().loss - 1), 0, 100); logm(`Aduan #${a.id} viral di media sosial`); SND.play('viral'); toast('Aduan viral', `${T.n} di ${esc(aduLoc(a))} belum ditindaklanjuti`); dirty.side = 1; }
   else if (S.min - a.t > T.sla * 2) { a.sts = 'terlewat'; S.st.miss = (S.st.miss || 0) + 1; opdAdj('kelurahan', -1); opdAdj('kecamatan', -.5); S.war = clamp(S.war - 5, 0, 100); S.td.miss++; logm(`Aduan #${a.id} terlewat`); dirty.side = 1; }
  }
- S.adu = S.adu.filter(a => !(a.sts === 'terlewat' || (a.sts === 'selesai' && !S.ops.some(o => o.adu === a.id))));
+ S.adu = S.adu.filter(a => a.sts !== 'terlewat' && a.sts !== 'selesai');
  for (const op of [...S.ops]) {
   if (op.kind === 'keliling' && op.ph === 'jalan') kelilingScan(op);
   if ((op.ph === 'jalan' || op.ph === 'kembali') && S.min >= op.t1) {
@@ -1191,7 +1248,7 @@ function step(dm) {
     op.ph = op.kind === 'pam' ? 'pam' : op.kind === 'standby' ? 'standby' : 'tiba';
     op.regu.forEach(r => { S.regu.find(x => x.id === r).sts = op.kind === 'pam' ? 'pam' : op.kind === 'standby' ? 'standby' : 'lokasi'; });
     op.veh.forEach(v => { S.arm.find(x => x.id === v).sts = 'lokasi'; });
-    if (op.kind === 'aduan') { const a = S.adu.find(x => x.id === op.adu); if (a) { a.sts = 'ditangani'; logm(`${op.regu.join('+')} tiba di Kel. ${esc(M.kel[a.kel].n)}`); SND.play('arrive'); if (op.auto) { autoHandle(a, op); continue; } queueField(a, op); } }
+    if (op.kind === 'aduan') { const a = S.adu.find(x => x.id === op.adu); if (a) { a.sts = 'ditangani'; logm(`${op.regu.join('+')} tiba di Kel. ${esc(M.kel[a.kel].n)}`); SND.play('arrive'); if (op.auto) { autoHandle(a, op); continue; } queueField(a, op); } else { logm(`${op.regu.join('+')} tiba, aduan sudah tertangani. Regu kembali`); recall(op); } }
     else if (op.kind === 'standby') logm(`${op.regu.join('+')} standby di Kel. ${esc(M.kel[op.kel].n)}`);
     else logm(`Regu ${op.regu.join('+')} berjaga di ${ASSETS.find(x => x.id === op.asset).n}`);
    } else {
@@ -1205,8 +1262,11 @@ function step(dm) {
   }
  }
  for (const h of S.ops.filter(o => o.kind === 'bantu' && o.ph === 'bantu')) { const mn = S.ops.find(o => o.id === h.link); if (!mn || mn.done || mn.ph === 'kembali') recall(h); }
- for (const g of S.regu) if (g.restUntil && S.min >= g.restUntil) { g.st = Math.min(100, g.st + (g.restGain || 20)); logm(`${g.id} selesai ${g.restKind === 'makan' ? 'makan siang' : 'ishoma'}, siap bertugas (+${g.restGain}% stamina)`); if (g.sts === 'istirahat') g.sts = g.sh === curShift() || g.tmp ? 'siaga' : 'lepas'; if (g.sts === 'standby') g.rest = 0; g.restUntil = 0; dirty.side = 1; }
+ for (const g of S.regu) if (g.restUntil && S.min >= g.restUntil) { g.st = Math.min(100, g.st + (g.restGain || 20)); logm(`${g.id} selesai ${((STM.find(x => x[0] === g.restKind) || ['', 'istirahat'])[1]).toLowerCase()}, siap bertugas (+${g.restGain}% stamina)`); if (g.sts === 'istirahat') g.sts = g.sh === curShift() || g.tmp ? 'siaga' : 'lepas'; if (g.sts === 'standby') g.rest = 0; g.restUntil = 0; dirty.side = 1; }
+ sakitTick();
  if (S.opsar && S.min >= S.opsar.end && !modalOpen) opsarEnd();
+ // pengaman: tugas yang menunggu keputusan (mis. setelah memuat simpanan) dimasukkan kembali ke antrean
+ if (!modalOpen) { for (const o of S.ops) { if (o.kind === 'aduan' && o.ph === 'tiba' && !o.auto && !fieldQ.some(q => q[1] === o.id)) { const a = S.adu.find(x => x.id === o.adu); if (a) fieldQ.push([a.id, o.id]); else recall(o); } if (o.kind === 'keliling' && o.ph === 'singgah' && o.tgt && !lapQ.some(q => q[1] === o.id)) { if (S.adu.find(x => x.id === o.tgt)) lapQ.push([o.tgt, o.id]); else { o.tgt = null; o.ph = 'jalan'; startOp(o, o.node, kelNext(o), o.sp); } } } if (fieldQ.length) nextField(); else if (lapQ.length) nextLapor(); }
  const drain = FX().drain || 1, rest = FX().rest || 1;
  for (const g of S.regu) {
   if (g.sts === 'siaga') g.st = Math.min(100, g.st + .05 * dm * rest);
@@ -1223,6 +1283,7 @@ function step(dm) {
  if (S.war <= 0) checkOver();
 }
 function hourly(h) {
+ lmsAuto(); checkOver(); if (!S.wk && h >= 9 && !modalOpen) setTimeout(() => S && !S.over && !modalOpen && wkNew(), 500);
  wkCheck(); if ((!S.wk || S.wk.done) && h >= 8 && h <= 16 && Math.random() < .08) setTimeout(() => S && !S.over && !modalOpen && wkNew(), 400);
  if (h >= 7 && h <= 21 && !modalOpen && Math.random() < .06 && (!S.dilAt || S.min - S.dilAt > 240)) { S.dilAt = S.min; setTimeout(() => S && !S.over && !modalOpen && dilema(), 700); }
  if (S.laterDil && S.min >= S.laterDil.t && !modalOpen) { const k = S.laterDil.k; S.laterDil = null; setTimeout(() => S && !S.over && !modalOpen && dilema(k), 900); }
@@ -1230,6 +1291,7 @@ function hourly(h) {
  if (Math.random() < .04) { S.intelRokok = (S.intelRokok || 0) + 1; logm(`Info intelijen: dugaan peredaran rokok tanpa pita cukai di Kec. ${pick(KEC5b)}`); }
  if (S.pend2 && S.pend2.length) { const due = S.pend2.filter(p => p.t <= S.min); S.pend2 = S.pend2.filter(p => p.t > S.min); for (const p of due) { S.war = clamp(S.war - 8, 0, 100); addTension(8, 'video petugas menerima amplop viral'); addEtik(1, `video Regu ${p.reg} menerima amplop ${rp(p.amt)} di Kel. ${M.kel[p.kel].n} viral`); toast('Viral!', `Video petugas ${p.reg} menerima amplop di Kel. ${esc(M.kel[p.kel].n)} beredar di media sosial`); SND.play('viral'); checkOver(); } }
  if (h >= 8 && h < 21 && !modalOpen && Math.random() < .025) setTimeout(() => S && !S.over && !modalOpen && punglIEvent(), 200);
+ if (h >= 6 && h < 22 && !modalOpen && Math.random() < .03) setTimeout(() => S && !S.over && !modalOpen && sakitEvent(), 800);
  if (S.pend && S.pend.length) { const due = S.pend.filter(p => p.t <= S.min); S.pend = S.pend.filter(p => p.t > S.min);
   for (const p of due) { S.adu.push({id: S.nid++, type: p.type, kel: p.kel, node: p.node, key: p.key, tier: p.tier, t: S.min, sev: 2, sts: 'baru', src: 'Laporan ulang warga', who: AT[p.type].who || 'Warga', esc: 0}); logm(`Aduan berulang <b>[${esc(M.kel[p.kel].n)}]</b> ${AT[p.type].n}`); } }
  if (h === 7 || h === 15 || h === 23) applyShift();
@@ -1261,7 +1323,7 @@ function dayEnd(d) {
  if (S.td.miss === 0 && S.td.cases > 0) S.st.clean++;
  if (S.td.cases >= 3 && (S.td.stars || 0) / S.td.cases < 1.5) addEtik(1, `kinerja buruk: rata-rata bintang ${((S.td.stars || 0) / S.td.cases).toFixed(1)} dari ${S.td.cases} kasus`);
  if (S.td.miss >= 4) addEtik(1, `kinerja buruk: ${S.td.miss} aduan terlewat dalam sehari`);
- if (S.war < 25 && S.day > 1) setTimeout(() => S && !S.over && strike(`kepercayaan warga di bawah 25% pada akhir hari`), 1200);
+ if (S.war < DF().thr && S.day > 1) setTimeout(() => S && !S.over && strike(`kepercayaan warga di bawah ${DF().thr}% pada akhir hari`), 1200);
  if ((S.day - 1) % 30 === 0) { const add = 45000000 * (FX().budget || 1); S.ang += add; toast('Anggaran bulanan', `${rp(add)} masuk ke kas operasional`); }
  const r = {...S.td, day: d, tib1: S.tib, war1: S.war};
  S.td = {cases: 0, miss: 0, cost: 0, tib: S.tib, war: S.war, sop: 0, sk: {}, stars: 0};
@@ -1430,6 +1492,7 @@ function drawDyn(now) {
 let tab = 'aduan';
 const meter = (n, v, col) => `<div class="meter"><div class="l"><span>${n}</span><b style="color:#fff">${Math.round(v)}%</b></div><div class="b"><i style="width:${v}%;background:${col}"></i></div></div>`;
 function drawHud() {
+ if (touching) return;
  const R = ROLES.find(r => r.k === S.role), av = S.arm.filter(v => v.sts === 'siaga').length, lvl = 1 + Math.floor(S.xp / 200);
  $('#hud').innerHTML = `<button class="me" id="bRole" title="Ganti jabatan / karakter" style="background:none;border:0;padding:0;text-align:left">${bust(R.b)}<div><div class="nm">${esc(S.name)} <span style="font-size:11px;color:#a8afd8">✎ ganti</span></div><div class="rl">${R.n} · Level ${lvl}</div></div></button>
  ${meter('Ketertiban kota', S.tib, '#4f9dff')}${meter('Kepercayaan warga', S.war, '#3ec46d')}${meter('Ketegangan', S.tension || 10, '#ff5a5a')}<button id="bOpdH" title="Kepercayaan OPD" style="background:none;border:0;padding:0;text-align:left;color:inherit">${meter('Kepercayaan OPD', opdAvg(), '#ffb000')}</button>
@@ -1445,8 +1508,11 @@ function drawHud() {
 const drawFeed = () => { $('#feed').innerHTML = S.log.slice(-5).map(l => `<div>${l}</div>`).join(''); };
 const STS = {opsar:['Operasi besar (opsar)','#ff6b6b'], keliling:['Patroli keliling','#4fb0ff'], standby:['Standby wilayah','#2ec4b6'], pos:['Di pos Pam Aset','#b06ee6'], siaga:['Siaga di Mako','#3ec46d'], jalan:['Menuju lokasi','#ffcc00'], lokasi:['Di lokasi','#f0922f'], kembali:['Kembali ke Mako','#8fd3ff'], pam:['Pam Aset','#b06ee6'], istirahat:['Istirahat','#8a90b8'], lepas:['Lepas dinas','#4a4f78']};
 let lastTabsH = '', lastPlH = '', touching = 0;
-addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#plist')) touching = 1; }, {passive: true});
-addEventListener('touchend', () => setTimeout(() => { touching = 0; }, 400), {passive: true});
+let touchT = 0;
+// jangan gambar ulang panel/HUD selagi jari/mouse menekan tombol, supaya klik tidak "hilang"
+addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#plist, #tabs, .hud')) { touching = 1; clearTimeout(touchT); touchT = setTimeout(() => { touching = 0; }, 1500); } }, {passive: true, capture: true});
+addEventListener('pointerup', () => { clearTimeout(touchT); touchT = setTimeout(() => { touching = 0; dirty.side = dirty.hud = 1; }, 350); }, {passive: true, capture: true});
+addEventListener('scroll', e => { if (e.target && e.target.id === 'plist') { touching = 1; clearTimeout(touchT); touchT = setTimeout(() => { touching = 0; }, 500); } }, {passive: true, capture: true});
 function drawSide() {
  if (touching) return;
  const open = S.adu.filter(a => a.sts === 'baru').length + (S.rapat ? 1 : 0);
@@ -1471,7 +1537,7 @@ function drawSide() {
     const [sn, sc] = STS[g.sts] || ['-', '#555'], op = S.ops.find(o => o.id === g.op);
     h += `<div class="card" style="${g.sts === 'lepas' ? 'opacity:.55' : ''}"><div class="row"><div style="display:flex;gap:8px;align-items:center">${g.id === 'TRC' ? '<img src="assets/trc.png" alt="" width="40" height="37">' : bust(g.b, 40)}<div><b>${g.id === 'TRC' ? 'Tim TRC Sapujagat' : 'Regu ' + g.id}</b><div class="sm">Danru ${g.danru} · ${g.n} personil${g.home ? ' · wilayah ' + g.home : ''}</div>${g.sts === 'keliling' && op ? `<div class="sm" style="color:#4fb0ff">Keliling ${op.area ? 'Kec. ' + op.area : 'kota'}${op.tgt ? ' · merapat ke aduan' : ' · melintas Kel. ' + esc((M.kel[op.wp] || {}).n || '')}</div>` : ''}${g.sts === 'standby' && op ? `<div class="sm" style="color:#2ec4b6">Standby di Kel. ${esc(M.kel[op.kel].n)}${g.rest ? ' · sedang istirahat di pos' : ' · patroli aktif'}</div>` : ''}</div></div><span class="tag" style="background:${sc};color:#111">${sn}</span></div>
     ${g.sts !== 'lepas' ? `<div class="row sm"><span>Stamina</span><span>${Math.round(g.st)}%</span></div><div class="bar2"><i style="width:${g.st}%;background:${g.st < 30 ? '#e8403a' : g.st < 60 ? '#ffcc00' : '#3ec46d'}"></i></div>` : ''}
-    ${g.restUntil > S.min ? `<div class="sm" style="color:#8fd3ff">${g.restKind === 'makan' ? 'Makan siang' : 'Ishoma'} sampai ${tstr(g.restUntil)}</div>` : ''}<div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+    ${g.restUntil > S.min ? `<div class="sm" style="color:#8fd3ff">${(STM.find(x => x[0] === g.restKind) || ['', 'Istirahat'])[1]} sampai ${tstr(g.restUntil)}</div>` : ''}<div class="row" style="justify-content:flex-start;flex-wrap:wrap">
      ${g.sts !== 'lepas' ? `<button class="btn" data-stm="${g.id}" style="border-color:#3ec46d">☕ Stamina</button>` : ''}${op && op.ph === 'tiba' ? `<button class="btn" data-dec="${op.adu}">Putuskan tindakan</button>` : ''}
      ${op && ['lokasi', 'pam', 'jalan', 'tiba', 'standby'].includes(op.ph) ? `<button class="btn" data-recall="${op.id}" data-dest="mako">Tarik ke Mako</button>` : ''}
      ${op && op.ph === 'lokasi' && op.ret && op.ret.kind === 'standby' ? `<button class="btn" data-recall="${op.id}">Kembali standby</button>` : ''}
@@ -1606,7 +1672,7 @@ function rapatModal() {
  }));
 }
 let prevSpd = 1, modalOpen = false;
-function modal(html, bind) { if (!modalOpen) prevSpd = S ? S.spd : 1; modalOpen = true; $('#mod').innerHTML = html; $('#ov').classList.add('on'); bind && bind($('#mod')); dirty.hud = 1; }
+function modal(html, bind) { if (S && S.over && !/GAME OVER/.test(html)) return; if (!modalOpen) prevSpd = S ? S.spd : 1; modalOpen = true; $('#mod').innerHTML = html; $('#ov').classList.add('on'); bind && bind($('#mod')); dirty.hud = 1; }
 function closeModal() { $('#ov').classList.remove('on'); modalOpen = false; if (S) { S.spd = prevSpd || 1; dirty.hud = 1; } setTimeout(() => { if (S && S.sidangDue && !modalOpen) return sidangModal(); nextField(); if (!modalOpen) nextLapor(); }, 300); }
 function openAdu(a) {
  if (!a) return;
@@ -1686,13 +1752,14 @@ function orakModal(a) {
  S.spd = 0;
  const render = () => `<div class="sm">ADUAN #${a.id} · Kel. ${esc(K.n)}</div><h2>✋ Orak Kudu Satpol PP</h2><p><b>${T.n}</b></p>
  <p class="sm">Tidak semua masalah kota urusan Satpol PP. Kalau aduan ini memang kewenangan instansi lain, teruskan ke instansi yang tepat dan beri tahu pelapor. Tapi hati-hati: menolak aduan yang sebenarnya tugas Satpol PP membuat warga kecewa.</p>
- <h4>TERUSKAN KE</h4><div class="chips">${Object.entries(STK).filter(([k]) => !['kecamatan', 'kelurahan', 'kodim'].includes(k)).map(([k, n]) => `<button class="chip ${pickK === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}</div>
+ <h4>TERUSKAN KE</h4><div class="chips">${Object.entries(STK).filter(([k]) => k !== 'kodim').map(([k, n]) => `<button class="chip ${pickK === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}</div>
  <div class="tbtn"><button class="btn pri" id="go" ${pickK ? '' : 'disabled'}>Teruskan aduan & balas pelapor</button><button class="btn" id="no">Batal</button></div>`;
  const bind = m => { m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { pickK = b.dataset.k; m.innerHTML = render(); bind(m); }); m.querySelector('#no').onclick = closeModal; const g = m.querySelector('#go'); if (g) g.onclick = () => { closeModal(); orakResolve(a, pickK); }; };
  modal(render(), bind);
 }
 function orakResolve(a, k) {
  const T = AT[a.type], K = M.kel[a.kel];
+ if (T.wil && (k === 'kelurahan' || k === 'kecamatan')) return wilResolve(a);
  if (T.nw && (k === T.nw || T.stk.includes(k))) {
   a.sts = 'selesai'; S.war = clamp(S.war + 2, 0, 100); opdAdj(k, 3); S.st.orak = (S.st.orak || 0) + 1; S.xp += 15;
   logm(`Aduan #${a.id} (${T.n}) diteruskan ke ${STK[k]}`);
@@ -1718,7 +1785,7 @@ function nonwewArrive(a, op) {
 }
 const fieldQ = [];
 function queueField(a, op) { fieldQ.push([a.id, op.id]); if (!modalOpen) nextField(); }
-function nextField() { if (modalOpen) return; while (fieldQ.length) { const [aid, oid] = fieldQ.shift(); const a = S.adu.find(x => x.id === aid), op = S.ops.find(o => o.id === oid); if (a && op && op.ph === 'tiba') return fieldModal(a, op); } }
+function nextField() { if (modalOpen) return; while (fieldQ.length) { const [aid, oid] = fieldQ.shift(); const a = S.adu.find(x => x.id === aid), op = S.ops.find(o => o.id === oid); if (a && op && op.ph === 'tiba') return fieldModal(a, op); if (op && op.ph === 'tiba') recall(op); } }
 function sceneText(a) {
  const k = 'Kel. ' + M.kel[a.kel].n, w = a.who;
  return {
@@ -2221,6 +2288,11 @@ function fieldModal(a, op) {
    else { emo('vio', 'kesal'); await say('vio', vName, sc === 1 ? 'Lho, kok malah dicatat segala, Pak... ya sudah, ya sudah.' : 'Ya sudah, Pak. Galak amat...'); emo('wrg', 'apresiasi'); await say('wrg', 'Warga yang melihat', 'Wah, petugasnya bersih. Salut, Pak!'); }
   }
   const ci = await choose('danru', danru, `Riwayat: ${histTxt(a)}. Pilih tindakan / sanksi:`, L, rec);
+  if (hasVio && /^Pembinaan/i.test(L[ci]) && !/rujuk/i.test(L[ci])) {
+   const bk = await choose('danru', danru, 'Pembinaan dilakukan di mana?', ['Bawa ke kantor (Mako): pembinaan di Ruang Pembinaan, didata & tanda tangan surat pernyataan', 'Pembinaan di tempat: nasihat & edukasi Perda langsung di lokasi'], a.tier >= 2 ? 0 : 1);
+   op.binaKantor = bk === 0;
+   if (op.binaKantor) { emo('vio', a.tier >= 3 ? 'kesal' : 'menurut'); await say('vio', vName, a.tier >= 3 ? pick(['Kok sampai dibawa ke kantor segala, Pak?', 'Ya sudah, saya ikut. Tapi jangan lama-lama.']) : pick(['Nggih, Pak, saya ikut ke kantor.', 'Baik, Pak. Saya ikut aturannya.'])); }
+  }
   const sank = L[ci];
   // animasi tindakan
   const o0 = offEls[0], [ox, oy] = pos(o0);
@@ -2245,8 +2317,8 @@ function fieldModal(a, op) {
    fx(`<g opacity="0" id="seal"><path d="M560 80L800 170" stroke="#e8403a" stroke-width="14"/><path d="M560 80L800 170" stroke="#fff" stroke-width="14" stroke-dasharray="20 20"/><path d="M560 170L800 80" stroke="#e8403a" stroke-width="14"/><path d="M560 170L800 80" stroke="#fff" stroke-width="14" stroke-dasharray="20 20"/><rect x="630" y="108" width="100" height="34" fill="#0d0d8c"/><text x="680" y="131" font-size="15" font-weight="800" text-anchor="middle" fill="#ffcc00" font-family="Barlow,sans-serif">DISEGEL</text></g>`);
    const sl = svgEl.querySelector('#seal'); sl.style.transition = 'opacity .6s'; await wait(50); sl.style.opacity = 1; await wait(700);
    await say('danru', danru, `Kegiatan dihentikan: ${sank.toLowerCase()}. Silakan mengurus izin di DPMPTSP.`);
-  } else if (/Pembinaan|rujuk|Penjangkauan|Antar|Evakuasi/i.test(sank) && hasVio) {
-   await say('danru', danru, 'Mari ikut kami, nggih. Kami antar ke Dinas Sosial untuk pembinaan.');
+  } else if (/Pembinaan|rujuk|Penjangkauan|Antar|Evakuasi/i.test(sank) && hasVio && (op.binaKantor || /rujuk|Penjangkauan|Antar/i.test(sank))) {
+   await say('danru', danru, op.binaKantor ? 'Mari ikut kami ke Mako, nggih. Pembinaannya di kantor, nanti didata dan tanda tangan surat pernyataan.' : 'Mari ikut kami, nggih. Kami antar ke Dinas Sosial untuk pembinaan.');
    const v = svgEl.querySelector('#vio'); await Promise.all([moveTo(v, 230, 330, 1500), ...offEls.map((el, i) => moveTo(el, 200 + i * 36, 300 + (i % 2) * 30, 1500))]);
   } else if (/Evakuasi/.test(sank)) {
    svgEl.querySelectorAll('.res').forEach((el, i) => moveTo(el, 120 + i * 40, 230, 1800));
@@ -2474,6 +2546,20 @@ function guide(n) { S.tut = n; const g = $('#guide'); if (n >= GT.length) { g.cl
 
 
 /* ---------------- KEMAMPUAN KHUSUS JABATAN ---------------- */
+const lmsNeed = () => (S.tension || 10) >= 45 || S.adu.filter(a => a.sts === 'baru').length >= 6 || S.adu.filter(a => a.sts === 'baru' && (AT[a.type].wil || AT[a.type].g === 'linmas')).length >= 2 || S.war < 45;
+// Satlinmas menuntaskan aduan sesuai kewenangannya (antarwarga, ronda, bantuan bencana)
+function lmsAuto(force) {
+ const aktif = S.linmasKota > S.min || S.satlinmas > S.min || force; if (!aktif) return 0;
+ let n = 0;
+ for (const a of S.adu.filter(x => x.sts === 'baru' && !x.out && x.kel >= 0)) {
+  const T = AT[a.type]; if (!(T.wil || T.g === 'linmas')) continue;
+  if (!force && Math.random() > (S.linmasKota > S.min ? .8 : .45) * (S.role === 'linmas' ? 1.25 : 1)) continue;
+  a.sts = 'selesai'; n++; S.war = clamp(S.war + (T.wil ? 1.2 : 1.8), 0, 100); S.tib = clamp(S.tib + .8, 0, 100); opdAdj('kelurahan', S.role === 'linmas' ? 1.5 : .8); S.st.lmsAuto = (S.st.lmsAuto || 0) + 1; S.st.cases++; S.td.cases++;
+  logm(`Satlinmas Kel. ${esc(M.kel[a.kel].n)} menuntaskan: ${T.n.toLowerCase()}`);
+ }
+ if (n) { toast('Satlinmas bergerak', `${n} aduan di wilayah ditangani Satlinmas kelurahan.`); dirty.side = dirty.hud = 1; }
+ return n;
+}
 const SKILL = {
  kasat: {n: 'Kerahkan Linmas se-Kota', d: 'Mengerahkan Satlinmas seluruh kelurahan (40 personil tambahan selama 12 jam). Wajib izin Wali Kota.', cd: 2},
  pgtt: {n: 'Manajemen Personil', d: 'Atur personil: tambah cadangan ke regu, atau perintahkan lembur regu yang lepas dinas.', cd: 0},
@@ -2486,14 +2572,15 @@ function skillModal() {
  const k = S.role, K = SKILL[k]; if (!K) return;
  const ready = skillReady(k);
  if (k === 'kasat') {
-  modal(`<div class="sm">KEMAMPUAN KHUSUS · KASATPOL PP</div><h2>${K.n}</h2><p>${K.d}</p>${S.linmasKota > S.min ? `<div class="note">Linmas se-kota sedang dikerahkan sampai ${tstr(S.linmasKota)}.</div>` : ''}
+  const need = lmsNeed();
+  modal(`<div class="sm">KEMAMPUAN KHUSUS · KASATPOL PP</div><h2>${K.n}</h2><p>${K.d}</p><p class="sm">Satlinmas yang dikerahkan otomatis menuntaskan aduan di wilayahnya sesuai kewenangan Linmas: masalah antarwarga, ronda, dan bantuan saat bencana (pohon tumbang, banjir, kebakaran). Penegakan Perda tetap oleh Satpol PP.</p><div class="note">Penilaian situasi saat ini: ketegangan kota ${Math.round(S.tension || 10)}% · aduan menunggu ${S.adu.filter(a => a.sts === 'baru').length} · kejadian darurat/antarwarga ${S.adu.filter(a => a.sts === 'baru' && (AT[a.type].wil || AT[a.type].g === 'linmas')).length} · kepercayaan warga ${Math.round(S.war)}%<br><b>${need ? 'Situasi memerlukan pengerahan.' : 'Situasi relatif kondusif: Wali Kota kemungkinan menolak.'}</b></div>${S.linmasKota > S.min ? `<div class="note">Linmas se-kota sedang dikerahkan sampai ${tstr(S.linmasKota)}.</div>` : ''}
   <div class="tbtn"><button class="btn pri" id="go" ${ready && !(S.linmasKota > S.min) ? '' : 'disabled'}>Ajukan izin ke Wali Kota</button><button class="btn" id="no">Tutup</button></div>${ready ? '' : '<div class="sm">Bisa digunakan lagi 2 hari setelah pengerahan terakhir.</div>'}`, m => {
    m.querySelector('#no').onclick = closeModal;
    const g = m.querySelector('#go'); if (g) g.onclick = () => {
-    useSkill(k); const ok = S.war >= 55 || (S.tension || 0) >= 50;
-    if (ok) { S.linmasKota = S.min + 720; S.regu = S.regu.filter(x => x.id !== 'LMS'); S.regu.push({id: 'LMS', sh: curShift(), danru: 'Koordinator Satlinmas Kota', n: 40, st: 100, sts: 'siaga', op: null, tmp: 1, b: {skin: '#c98d5e', cap: 'pet', uni: 'pdl', pips: 0}}); S.ang -= 2000000; SND.play('achieve'); logm('Wali Kota memberi izin: Linmas se-kota dikerahkan (40 personil, 12 jam)'); }
+    const ok = lmsNeed(); if (ok) useSkill(k);
+    if (ok) { S.st.lmsKota = (S.st.lmsKota || 0) + 1; S.linmasKota = S.min + 720; S.regu = S.regu.filter(x => x.id !== 'LMS'); S.regu.push({id: 'LMS', sh: curShift(), danru: 'Koordinator Satlinmas Kota', n: 40, st: 100, sts: 'siaga', op: null, tmp: 1, b: {skin: '#c98d5e', cap: 'pet', uni: 'pdl', pips: 0}}); S.ang -= 2000000; SND.play('achieve'); logm('Wali Kota memberi izin: Linmas se-kota dikerahkan (40 personil, 12 jam)'); }
     else logm('Izin pengerahan Linmas se-kota ditolak Wali Kota');
-    $('#mod').innerHTML = ok ? `<h2>Izin diberikan</h2><div class="note">Wali Kota mengizinkan pengerahan <b>Satlinmas se-Kota Surakarta</b>. Regu <b>LMS</b> (40 personil) siaga di Mako sampai ${tstr(S.linmasKota)}. Biaya konsumsi & transport ${rp(2000000)}.</div><div class="tbtn"><button class="btn pri" id="ok">Siap</button></div>` : `<h2>Izin belum diberikan</h2><div class="note">Wali Kota menilai situasi belum mendesak. Pengerahan Linmas se-kota diutamakan untuk kondisi darurat atau ketegangan tinggi.</div><div class="tbtn"><button class="btn" id="ok">Mengerti</button></div>`;
+    $('#mod').innerHTML = ok ? `<h2>Izin diberikan</h2><div class="note">Wali Kota mengizinkan pengerahan <b>Satlinmas se-Kota Surakarta</b>. Regu <b>LMS</b> (40 personil) siaga di Mako sampai ${tstr(S.linmasKota)}. Biaya konsumsi & transport ${rp(2000000)}.</div><div class="tbtn"><button class="btn pri" id="ok">Siap</button></div>` : `<h2>Izin belum diberikan</h2><div class="note">Wali Kota menilai situasi kondusif dan belum mendesak. Pengerahan Linmas se-kota diutamakan untuk kondisi darurat atau ketegangan tinggi.</div><div class="tbtn"><button class="btn" id="ok">Mengerti</button></div>`;
     $('#ok').onclick = closeModal; dirty.side = dirty.hud = 1;
    };
   });
@@ -2709,9 +2796,34 @@ async function talkDarto() { const D = ODLG;
  const q = pick(qs), sh = q[1].map((x, i) => [x, i]).sort(() => Math.random() - .5);
  const c = await D.choose('darto', 'Pak Darto', q[0], sh.map(x => x[0]));
  if (sh[c][1] === q[2]) { S.xp += 15; await D.say('darto', 'Pak Darto', 'Tepat! +15 XP.'); } else await D.say('darto', 'Pak Darto', `Kurang tepat. Jawabannya: ${q[1][q[2]]}.`); }
-async function talkPPNS() { const D = ODLG, n = S.st.ppns || 0;
+async function talkPPNS() { const D = ODLG; S.perkara = S.perkara || [];
+ if (S.perkara.length) {
+  const jam = hour() >= 8 && hour() < 15, sudah = S.sidangDay === S.day;
+  const c = await D.choose('harjo', 'Pak Harjo (PPNS)', `Ada ${S.perkara.length} perkara tipiring dalam antrean. ${sudah ? 'Pengadilan Negeri sudah bersidang di Mako hari ini.' : jam ? 'Kita bisa mengundang hakim Pengadilan Negeri untuk sidang di tempat (di Mako).' : 'Sidang hanya bisa digelar pada jam kerja PN, 08.00–15.00.'}`, [sudah || !jam ? 'Lihat antrean perkara' : 'Undang PN, gelar sidang tipiring di Mako', 'Nanti dulu']);
+  if (c === 0 && !sudah && jam) return sidangMako(D);
+  if (c === 0) { await D.say('harjo', 'Pak Harjo (PPNS)', S.perkara.slice(0, 5).map((p, i) => `${i + 1}. ${p.who} · ${AT[p.type].n.toLowerCase()} (Kel. ${p.kel})`).join(' | ')); }
+  return;
+ }
+ const n = S.st.ppns || 0;
  await D.say('harjo', 'Pak Harjo (PPNS)', 'Pelanggar yang tidak melaksanakan sanksi administratif bisa dikenai pidana denda sesuai Pasal 61 Perda 5/2025, lewat sidang tindak pidana ringan.');
  if ((S.berkas || 0) > 0) { const c = await D.choose('harjo', 'Pak Harjo (PPNS)', `Ada ${S.berkas} berkas siap dilimpahkan ke pengadilan.`, ['Proses berkas ke sidang tipiring', 'Nanti dulu']); if (c === 0) { S.tib = clamp(S.tib + S.berkas * 1.5, 0, 100); S.xp += 20 * S.berkas; await D.say('harjo', 'Pak Harjo (PPNS)', `${S.berkas} berkas dilimpahkan. Efek jera meningkatkan ketertiban.`); S.berkas = 0; } } }
+async function sidangMako(D) {
+ S.sidangDay = S.day; const list = S.perkara.splice(0, 5); let ok = 0;
+ await D.say('harjo', 'Pak Harjo (PPNS)', `Hakim tunggal dan panitera Pengadilan Negeri Surakarta tiba di Mako. Sidang tindak pidana ringan dibuka untuk ${list.length} perkara.`);
+ for (const p of list) {
+  const T = AT[p.type], alot = (p.tier || 0) >= 3;
+  await D.say('harjo', 'Hakim PN (fiktif)', `Perkara atas nama ${p.who}: ${T.n.toLowerCase()} di Kel. ${p.kel}, melanggar ${p.ps} Perda Kota Surakarta 5/2025 dan tidak melaksanakan sanksi administratif.`);
+  await D.say('harjo', p.who, alot ? pick(['Saya keberatan, Yang Mulia! Yang lain juga melakukan hal yang sama.', 'Saya tidak terima, saya cuma cari makan!']) : pick(['Saya mengaku salah, Yang Mulia. Saya menyesal.', 'Saya khilaf, Yang Mulia. Saya janji tidak mengulangi.']));
+  const t = await D.choose('harjo', 'Tuntutan PPNS', 'Tuntutan yang Anda ajukan kepada hakim:', ['Denda ringan, terdakwa kooperatif & baru pertama', 'Denda sedang sesuai ketentuan Pasal 61', 'Denda maksimal Rp10 juta']);
+  const fit = alot ? 1 : 0; const good = Math.abs(t - fit) <= (t === 2 && !alot ? 0 : 1) && !(t === 2 && !alot);
+  const denda = [250000, 1000000, 10000000][t];
+  await D.say('harjo', 'Hakim PN (fiktif)', `Menimbang fakta persidangan, terdakwa dijatuhi pidana denda ${rp(alot && t === 0 ? 500000 : denda)}${t === 2 && !alot ? '. Tuntutan maksimal untuk terdakwa yang kooperatif dinilai berlebihan.' : '.'} Denda disetor ke kas daerah.`);
+  if (good) ok++; S.tib = clamp(S.tib + 1.5, 0, 100); S.war = clamp(S.war + (good ? 1 : -1), 0, 100);
+ }
+ S.berkas = Math.max(0, (S.berkas || 0) - list.length); S.st.ppns = (S.st.ppns || 0) + list.length; S.st.sidang = (S.st.sidang || 0) + 1; S.xp += 25 * list.length;
+ await D.say('harjo', 'Pak Harjo (PPNS)', `Sidang ditutup. ${list.length} perkara diputus, ${ok} tuntutan dinilai proporsional. Efek jera meningkatkan ketertiban.`);
+ logm(`Sidang tipiring di Mako: ${list.length} perkara diputus PN`); checkAch(); dirty.side = dirty.hud = 1;
+}
 async function talkBina() { const D = ODLG, B = S.binaan || [];
  if (!B.length) { await D.say('sinta', 'Bu Sinta', 'Belum ada warga binaan hari ini. Pelanggar yang dikenai sanksi pembinaan akan dibawa ke ruangan ini.'); return; }
  const b = B[0];
@@ -2811,22 +2923,26 @@ function officeStatic() {
  for (const r of ROOMS) if (r.id !== 'kor') s += `<g><rect x="${r.x * OT + 8}" y="${r.y * OT + (r.id === 'hal' ? 8 : r.h * OT - 22)}" width="${Math.min(r.w * OT - 16, r.n.length * 6.2 + 14)}" height="16" rx="4" fill="rgba(13,13,140,.85)"/><text x="${r.x * OT + 15}" y="${r.y * OT + (r.id === 'hal' ? 20 : r.h * OT - 10)}" font-size="10" fill="#fff" font-weight="700" font-family="Barlow,sans-serif">${r.n}</text></g>`;
  return s;
 }
-function officeDraw() {
+function officeDraw(full) {
  if (!$('#office').classList.contains('on')) return;
  OF.npcs = npcList();
- const svgO = $('#osvg'); let s = OF.st || (OF.st = officeStatic());
- s = officeStatic();
- const near = OF.npcs.filter(n => Math.abs(n.x - OF.px) + Math.abs(n.y - OF.py) <= 1);
+ const svgO = $('#osvg');
+ if (full || !OF.built || !svgO.querySelector('#ost')) { svgO.innerHTML = `<g id="ost">${officeStatic()}</g><g id="onpc"></g><g id="ome" style="transition:transform .11s linear"></g><g id="onear"></g>`; OF.built = 1; OF.npcH = ''; OF.meB = 0; }
+ let np = '';
  for (const n of OF.npcs) {
   const cx = n.x * OT + OT / 2, cy = n.y * OT + OT / 2;
-  if (n.look) s += `<g class="npc" data-n="${n.id}" transform="translate(${cx} ${cy - 6}) scale(.95)" style="cursor:pointer">${chibi(n.look)}</g>`;
-  else s += `<g class="npc" data-n="${n.id}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="16" fill="#ffcc00" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="6" fill="#ffcc00"/></g>`;
-  if (n.id.startsWith('tamu')) s += `<text x="${cx}" y="${cy - 44}" font-size="16" text-anchor="middle">❗</text>`;
+  if (n.look) np += `<g class="npc" data-n="${n.id}" transform="translate(${cx} ${cy - 6}) scale(.95)" style="cursor:pointer"><circle cy="-14" r="34" fill="#000" opacity="0"/>${chibi(n.look)}</g>`;
+  else np += `<g class="npc" data-n="${n.id}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="30" fill="#ffcc00" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="16" fill="#ffcc00" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="6" fill="#ffcc00"/></g>`;
+  if (n.id.startsWith('tamu')) np += `<text x="${cx}" y="${cy - 44}" font-size="16" text-anchor="middle">❗</text>`;
  }
- const me = ROLES.find(r => r.k === S.role).b;
- s += `<g id="me" transform="translate(${OF.px * OT + OT / 2} ${OF.py * OT + OT / 2 - 6})">${chibi({uni: '#7a745c', cap: me.cap, hij: me.hijab, skin: me.skin, off: 1, pti: me.uni === 'pti'})}<polygon points="-6,-58 6,-58 0,-50" fill="#ffcc00"/></g>`;
+ if (np !== OF.npcH) { svgO.querySelector('#onpc').innerHTML = np; OF.npcH = np; }
+ const meG = svgO.querySelector('#ome');
+ if (!OF.meB) { const me = ROLES.find(r => r.k === S.role).b; meG.innerHTML = `${chibi({uni: '#7a745c', cap: me.cap, hij: me.hijab, skin: me.skin, off: 1, pti: me.uni === 'pti'})}<polygon points="-6,-58 6,-58 0,-50" fill="#ffcc00"/>`; OF.meB = 1; }
+ meG.setAttribute('transform', `translate(${OF.px * OT + OT / 2} ${OF.py * OT + OT / 2 - 6})`);
+ const near = OF.npcs.filter(n => Math.abs(n.x - OF.px) + Math.abs(n.y - OF.py) <= 1);
+ let s = '';
  for (const n of near) s += `<g transform="translate(${n.x * OT + OT / 2} ${n.y * OT - 36})"><rect x="-70" y="-14" width="140" height="22" rx="6" fill="#16193f" opacity=".92"/><text y="2" font-size="11" text-anchor="middle" fill="#ffcc00" font-family="Barlow,sans-serif" font-weight="700">${esc(n.n.split(' · ')[0])} · ${TOUCH ? 'ketuk' : 'tekan E'}</text></g>`;
- svgO.innerHTML = s;
+ svgO.querySelector('#onear').innerHTML = s;
  const r = roomAt(OF.px, OF.py); $('#oroom').textContent = r ? r.n : '';
  { const box = $('#osvg').parentElement; if (box.scrollWidth > box.clientWidth + 4) { const sc = box.scrollWidth / 960, tx = OF.px * OT * sc - box.clientWidth / 2, ty = OF.py * OT * sc - box.clientHeight / 2; if (Math.abs(box.scrollLeft - tx) > box.clientWidth * .3 || Math.abs(box.scrollTop - ty) > box.clientHeight * .3) box.scrollTo({left: tx, top: ty, behavior: 'smooth'}); } }
  $('#otamu').textContent = `Tamu menunggu: ${(S.tamuQ || []).length} · Barang sitaan: ${(S.gudang || []).length} · Binaan: ${(S.binaan || []).length}`;
@@ -2837,11 +2953,11 @@ function bfs(tx, ty) {
  if (!prev.has(key(tx, ty))) return null; const p = []; let c = [tx, ty]; while (c && !(c[0] === OF.px && c[1] === OF.py)) { p.unshift(c); c = prev.get(key(c[0], c[1])); } return p;
 }
 function stepTo(nx, ny) { if (OF.busy || !canStep(OF.px, OF.py, nx, ny)) return false; OF.px = nx; OF.py = ny; officeDraw(); return true; }
-function walkPath(p, then) { OF.path = p || []; const go = () => { if (!OF.path.length) { then && then(); return; } const [x, y] = OF.path.shift(); if (!stepTo(x, y)) { OF.path = []; return; } setTimeout(go, 110); }; go(); }
-async function interact(n) { if (OF.busy || !n) return; OF.busy = true; try { await n.act(); } catch (e) {} OF.busy = false; $('#odlg').style.display = 'none'; dirty.hud = dirty.side = 1; officeDraw(); }
+function walkPath(p, then) { OF.path = p || []; const go = () => { if (!OF.path.length) { then && then(); return; } const [x, y] = OF.path.shift(); if (!stepTo(x, y)) { OF.path = []; return; } setTimeout(go, TOUCH ? 95 : 110); }; go(); }
+async function interact(n) { if (OF.busy || !n) return; OF.busy = true; try { await n.act(); } catch (e) {} OF.busy = false; $('#odlg').style.display = 'none'; dirty.hud = dirty.side = 1; officeDraw(true); }
 function openOffice() {
  if (!S) return; OF.prev = S.spd || 1; S.spd = 0; OF.px = 11; OF.py = 13;
- $('#office').classList.add('on'); officeDraw();
+ $('#office').classList.add('on'); OF.built = 0; officeDraw(true);
  $('#odlg').style.display = 'flex'; ODLG.say('rara', 'Selamat datang di Mako', TOUCH ? 'Ketuk lantai untuk berjalan, ketuk tokoh untuk berbicara. Geser layar ke kiri/kanan untuk melihat seluruh kantor.' : 'Gunakan tombol panah / WASD atau klik lantai untuk berjalan. Dekati tokoh lalu tekan E atau klik untuk berbicara.').then(() => { $('#odlg').style.display = 'none'; });
 }
 function closeOffice(keepPaused) { $('#office').classList.remove('on'); $('#odlg').style.display = 'none'; OF.busy = false; if (!keepPaused) S.spd = OF.prev || 1; dirty.hud = dirty.side = 1; }
@@ -2981,6 +3097,7 @@ $('#bNew').onclick = () => {
 };
 $('#bQuiz').onclick = () => { SND.init(); show('quiz'); quizHome(); };
 $('#bRand').onclick = () => $('#pname').value = randName();
+document.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { pickDiff = +b.dataset.df; document.querySelectorAll('[data-df]').forEach(x => x.classList.toggle('on', x === b)); });
 $('#bStart').onclick = () => { SND.init(); SND.play('achieve'); newGame(role, ($('#pname').value.trim() || randName()).slice(0, 28)); startGame(); guide(1); };
 function startGame() { show('game'); drawMap(); dirty.hud = dirty.side = dirty.feed = 1; }
 fetch('map.json').then(r => r.json()).then(m => {
@@ -2988,5 +3105,5 @@ fetch('map.json').then(r => r.json()).then(m => {
  $('#bNew').disabled = false; $('#bNew').textContent = 'Mulai baru';
 }).catch(() => { $('#bNew').textContent = 'Peta gagal dimuat'; });
 requestAnimationFrame(loop);
-window.__game = {get S() { return S; }, dilema, strike, wkNew, wkFinish, loanNew, loanModal, opsarPlan, opsarStart, opsarHeat, opsarUsulNPC, kabidOrder, orakModal, wilModal, dispoModal, fieldModal, recall, punglIEvent, sidangModal, staminaModal, stamina, addEtik, checkAch, ACH, step, spawn, sendPam, sendKeliling, dispatch, opdModal, spawnRapat, get M() { return M; }, dbg: () => ({modalOpen, regu: S.regu.map(g => g.id + ':' + g.sts), guard: S.guard})};
+window.__game = {get S() { return S; }, AT, sakitEvent, refreshing, stamina, closeModal, dilema, strike, wkNew, wkFinish, loanNew, loanModal, opsarPlan, opsarStart, opsarHeat, opsarUsulNPC, kabidOrder, orakModal, wilModal, dispoModal, fieldModal, recall, punglIEvent, sidangModal, staminaModal, stamina, addEtik, checkAch, ACH, step, spawn, sendPam, sendKeliling, dispatch, opdModal, spawnRapat, get M() { return M; }, dbg: () => ({modalOpen, regu: S.regu.map(g => g.id + ':' + g.sts), guard: S.guard})};
 }

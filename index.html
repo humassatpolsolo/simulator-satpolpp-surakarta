@@ -232,7 +232,7 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
   </div>
   <img class="art" src="assets/upacara.png" alt="">
  </div>
- <div class="credit">Dikembangkan oleh <b>Humas Satpol PP Kota Surakarta</b> · Developer: <b>Ahmad Rizal Sofian, S.H.</b> (Polisi Pamong Praja Ahli Pertama) · Versi 0.9 · semua nama karakter, ormas, LSM & partai di dalam game fiktif</div>
+ <div class="credit">Dikembangkan oleh <b>Humas Satpol PP Kota Surakarta</b> · Developer: <b>Ahmad Rizal Sofian, S.H.</b> (Polisi Pamong Praja Ahli Pertama) · Versi 1.0 · semua nama karakter, ormas, LSM & partai di dalam game fiktif</div>
 </section>
 
 <section id="quiz" class="scr" style="align-items:flex-start;justify-content:center;overflow:auto;background:radial-gradient(circle at 50% 0,#1a1f9a,#060824 75%);padding:24px 14px">
@@ -241,13 +241,14 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 <section id="roles" class="scr">
  <h2 class="cond">Pilih peran</h2>
  <div class="sm">Pilih jabatan sesuai struktur Satpol PP Kota Surakarta. Setiap jabatan punya keunggulan khusus.</div>
- <div class="rgrid" id="rgrid"></div>
- <div class="rfoot">
+ <div class="rfoot" style="position:sticky;top:0;z-index:5;background:var(--bg,#0a0d33);padding:10px 0;margin:6px 0 10px;border-bottom:1px solid var(--line)">
+  <div class="diffsel" style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="sm">Tingkat kesulitan:</span><button class="chip" data-df="0">Mudah</button><button class="chip on" data-df="1">Normal</button><button class="chip" data-df="2">Sulit</button></div>
   <label class="sm" for="pname">Nama karakter (fiktif)</label>
   <input id="pname" maxlength="28">
   <button class="btn" id="bRand">Acak nama</button>
   <button class="btn pri" id="bStart" disabled>Mulai bertugas</button>
  </div>
+ <div class="rgrid" id="rgrid"></div>
 </section>
 
 <section id="game" class="scr">
