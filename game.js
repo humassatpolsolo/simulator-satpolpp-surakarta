@@ -1,5 +1,5 @@
 /* Simulator Satpol PP Kota Surakarta — v0.2 (dasar)
-   Data: peta GIS RBI 1:25.000 (51 kelurahan), Perda Kota Surakarta No. 5 Tahun 2025,
+   Data: peta GIS RBI 1:25.000 + pemekaran Perda 14/2017 (54 kelurahan), Perda Kota Surakarta No. 5 Tahun 2025,
    struktur jabatan, shift regu & armada dari Satpol PP Kota Surakarta. Nama karakter fiktif. */
 {
 const $ = s => document.querySelector(s);
@@ -13,7 +13,7 @@ const KCOL = {Banjarsari:'#9b74b8', Jebres:'#d6ab2a', Laweyan:'#e07a45', 'Pasar 
 let M = null, KN = {}, ADJ = [], MAKO = null;
 
 /* ---------------- DATA ---------------- */
-const STK = {dishub:'Dishub', disdag:'Dinas Perdagangan', dlh:'DLH', dinsos:'Dinas Sosial', dinkes:'Dinas Kesehatan', dpupr:'DPUPR', dpmptsp:'DPMPTSP (perizinan)', dkpp:'DKPP (pangan & pertanian)', disdik:'Dinas Pendidikan', bpbd:'BPBD', damkar:'Damkar', kecamatan:'Kecamatan', kelurahan:'Kelurahan', polresta:'Polresta', kodim:'Kodim', kesbangpol:'Kesbangpol'};
+const STK = {dishub:'Dishub', disdag:'Dinas Perdagangan', dlh:'DLH', dinsos:'Dinas Sosial', dinkes:'Dinas Kesehatan', dpupr:'DPUPR', dpmptsp:'DPMPTSP (perizinan)', dkpp:'DKPP (pangan & pertanian)', disdik:'Dinas Pendidikan', bpbd:'BPBD', damkar:'Damkar', kecamatan:'Kecamatan', kelurahan:'Kelurahan', polresta:'Polresta', kodim:'Kodim', kesbangpol:'Kesbangpol', dukcapil:'Dispendukcapil', pdam:'Perumda Air Minum Toya Wening', pln:'PLN (instansi vertikal)', bnn:'BNN Kota Surakarta'};
 // Tingkat kesulitan pelanggar (fiktif, tanpa menyebut organisasi nyata)
 const TIER = [
  {n:'Warga biasa, kooperatif', k:0, col:'#3ec46d'},
@@ -21,7 +21,8 @@ const TIER = [
  {n:'Menengah, sulit diajak bicara', k:2, col:'#ffcc00'},
  {n:'Oknum mengaku anggota ormas', k:3, col:'#ff9a3c'},
  {n:'Oknum mengaku kader / simpatisan parpol', k:3, col:'#ff9a3c'},
- {n:'Alot, sudah sering melawan petugas', k:4, col:'#ff5a5a'}];
+ {n:'Alot, sudah sering melawan petugas', k:4, col:'#ff5a5a'},
+ {n:'Oknum aparat / mengaku kenal pejabat', k:4, col:'#d50000'}];
 // Organisasi & partai FIKTIF (tidak merujuk organisasi nyata)
 const ORMAS = ['Laskar Bengawan Bersatu', 'Forum Warga Peduli Kota', 'Paguyuban Pedagang Merdeka', 'Gerakan Pemuda Samudra Raya'];
 const LSM = ['LSM Pemantau Kinerja Rakyat', 'LSM Suara Wong Cilik', 'LSM Mata Elang Nusantara'];
@@ -41,13 +42,13 @@ const PPNS = 'Pelimpahan ke PPNS (Pasal 61, sanksi tidak dilaksanakan)';
 function ladder(list) { const out = []; for (const x of list) { if (x === 'TT') out.push('Surat pernyataan tidak mengulangi', 'Teguran tertulis I (SP1)', 'Teguran tertulis II (SP2)', 'Teguran tertulis III (SP3)'); else out.push(x); } out.push(PPNS); return out; }
 const AT = {
  pkl:{n:'PKL di trotoar / fasilitas umum', c:'PKL', col:'#f0922f', g:'tibum', ps:'Pasal 34 ayat (1) huruf d', L:ladder(['Teguran lisan','TT','Mengembalikan kondisi semula (angkut lapak)','Denda administratif Rp100rb–5jt']), need:8, angkut:'ringan', stk:['disdag','dishub'], h:[7,21], w:9, sla:180, kel:['Sriwedari','Purwosari','Kemlayan','Kampung Baru','Sudiroprajan','Kauman','Penumping','Manahan','Kestalan','Pasar Kliwon'], who:'Pedagang'},
- parkir:{n:'Parkir liar di jalur bebas parkir', c:'PRK', col:'#4f9dff', g:'tibum', ps:'Pasal 19 ayat (3) jo. aturan LLAJ', L:ladder(['Teguran lisan','TT','Penindakan bersama Dishub (derek / gembok)']), need:4, stk:['dishub'], h:[7,23], w:6, sla:150, kel:['Manahan','Sriwedari','Sudiroprajan','Kestalan','Gilingan','Kampung Baru','Purwosari'], who:'Juru parkir'},
+ parkir:{n:'Parkir liar di jalur bebas parkir', c:'PRK', col:'#4f9dff', g:'nonwew', nw:'dishub', ps:'Pasal 19 ayat (3)–(4): jalur bebas parkir diatur ketentuan LLAJ — kewenangan Dishub', L:ladder(['Teguran lisan','TT','Penindakan bersama Dishub (derek / gembok)']), need:4, stk:['dishub'], h:[7,23], w:6, sla:150, kel:['Manahan','Sriwedari','Sudiroprajan','Kestalan','Gilingan','Kampung Baru','Purwosari'], who:'Juru parkir'},
  rumija:{n:'Barang / material di ruang milik jalan', c:'RMJ', col:'#9a7b4f', g:'tibum', ps:'Pasal 20 ayat (1) huruf b–c', L:ladder(['Teguran lisan','TT','Mengembalikan keadaan semula','Pembongkaran']), need:6, angkut:'ringan', stk:['dpupr','kelurahan'], h:[7,18], w:3, sla:300, who:'Pemilik barang'},
  vandal:{n:'Corat-coret / perusakan fasilitas umum', c:'VDL', col:'#8f8fa8', g:'tibum', ps:'Pasal 18 ayat (1) huruf a–b', L:ladder(['Teguran lisan','TT','Mengembalikan keadaan semula','Denda administratif Rp100rb–5jt']), need:4, stk:['dlh','kelurahan'], h:[0,24], w:3, sla:300, who:'Pelaku'},
- ternak:{n:'Hewan ternak dilepas di jalur hijau / taman', c:'TRN', col:'#a98a5a', g:'tibum', ps:'Pasal 18 ayat (1) huruf e', L:ladder(['Teguran lisan','TT','Mengembalikan keadaan semula','Denda administratif Rp100rb–5jt']), need:3, stk:['dkpp'], h:[6,18], w:2, sla:240, kel:['Mojosongo','Kadipiro','Jebres','Banyuanyar'], who:'Pemilik ternak'},
+ ternak:{n:'Hewan ternak dilepas di jalur hijau / taman', c:'TRN', col:'#a98a5a', g:'tibum', ps:'Pasal 18 ayat (1) huruf e', L:ladder(['Teguran lisan','TT','Mengembalikan keadaan semula','Denda administratif Rp100rb–5jt']), need:3, stk:['dkpp'], h:[6,18], w:2, sla:240, kel:['Mojosongo','Kadipiro','Joglo','Banjarsari','Jebres','Banyuanyar'], who:'Pemilik ternak'},
  pengamen:{n:'Pengamen / pak ogah di persimpangan', c:'AMN', col:'#21a0a0', g:'tibum', soc:1, ps:'Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Pembinaan (rujuk Dinas Sosial)','Denda administratif Rp100rb–5jt']), need:4, stk:['dinsos','dishub'], h:[8,23], w:4, sla:200, kel:['Purwosari','Manahan','Kestalan','Jebres','Kemlayan','Gilingan'], who:'Pengamen'},
  sumbangan:{n:'Minta sumbangan di jalan tanpa izin', c:'SMB', col:'#3fb8c9', g:'tibum', ps:'Pasal 21 ayat (1)', L:ladder(['Teguran lisan','TT','Penghentian kegiatan','Denda administratif Rp100rb–5jt']), need:3, stk:['kelurahan'], h:[8,17], w:2, sla:240, who:'Peminta sumbangan'},
- odgj:{n:'ODGJ terlantar di jalan', c:'ODG', col:'#27a7c7', g:'tibum', soc:1, ps:'Pasal 23 (larangan penelantaran)', L:['Pendampingan & pendataan','Penjangkauan, rujuk Dinas Sosial / Dinkes','Antar ke keluarga'], rec:1, need:4, stk:['dinsos','dinkes'], h:[0,24], w:2, sla:150, who:'Warga'},
+ odgj:{n:'ODGJ terlantar di jalan', c:'ODG', col:'#27a7c7', g:'tibum', soc:1, ps:'Pasal 18 ayat (1) huruf c (menghuni fasum) — penanganan bersama Dinsos/Dinkes; Pasal 23 bila ada penelantaran keluarga', L:['Pendampingan & pendataan','Penjangkauan, rujuk Dinas Sosial / Dinkes','Antar ke keluarga'], rec:1, need:4, stk:['dinsos','dinkes'], h:[0,24], w:2, sla:150, who:'Warga'},
  mabuk:{n:'Mabuk & mengganggu ketertiban umum', c:'MBK', col:'#d9563f', g:'tibum', ps:'Pasal 25 ayat (1) huruf c', L:['Pembinaan','Penghentian & pembubaran kegiatan', PPNS], need:6, stk:['polresta'], h:[20,27], w:3, sla:90, who:'Sekelompok pemuda'},
  bising:{n:'Kebisingan / petasan melebihi batas', c:'BSG', col:'#e8c13a', g:'tibum', ps:'Pasal 30 ayat (1)', L:ladder(['Teguran lisan','TT','Pembinaan','Penghentian sementara kegiatan']), need:4, stk:['kelurahan','polresta'], h:[19,26], w:4, sla:90, who:'Penyelenggara'},
  pelajar:{n:'Pelajar berseragam di tempat umum saat jam sekolah', c:'PLJ', col:'#6c8cff', g:'tibum', ps:'Pasal 36 ayat (1) huruf e, h', L:ladder(['Teguran lisan','TT','Pembinaan (panggil orang tua & sekolah)']), need:4, stk:['disdik'], h:[8,13], w:3, sla:120, kel:['Manahan','Sriwedari','Purwosari','Jebres','Kestalan'], who:'Beberapa pelajar'},
@@ -55,35 +56,60 @@ const AT = {
  bangunan:{n:'Bangunan di trotoar / sempadan sungai', c:'BGN', col:'#c95a5a', g:'gakda', ps:'Pasal 26 huruf b–c, sanksi Pasal 28', L:ladder(['Teguran lisan','TT','Pembinaan','Pembatasan kegiatan pembangunan','Penghentian pekerjaan pembangunan','Pembongkaran bangunan']), need:16, angkut:'berat', heavy:'Pembongkaran', stk:['dpupr','kecamatan','kelurahan'], h:[8,16], w:2, sla:720, kel:['Sangkrah','Semanggi','Joyotakan','Pucang Sawit','Jebres','Mojosongo','Serengan'], who:'Pemilik bangunan'},
  hiburan:{n:'Tempat hiburan / keramaian tanpa izin', c:'HBR', col:'#e35da0', g:'gakda', ps:'Pasal 32 ayat (2)', L:ladder(['Teguran lisan','TT','Penghentian sementara / penyegelan','Penghentian tetap kegiatan']), need:6, stk:['dpmptsp','polresta'], h:[21,28], w:2, sla:120, who:'Pengelola'},
  mirasjual:{n:'Penjualan minuman beralkohol tanpa izin', c:'MRS', col:'#b8323a', g:'gakda', ps:'Pasal 25 ayat (1) huruf b', L:ladder(['Teguran lisan','TT','Penghentian sementara kegiatan','Penghentian tetap kegiatan','Pembekuan perizinan berusaha','Pencabutan perizinan berusaha','Denda administratif Rp1–10jt']), need:6, angkut:'ringan', stk:['dpmptsp','polresta'], h:[18,27], w:2, sla:150, who:'Pemilik warung'},
- sungai:{n:'Buang sampah ke sungai / saluran', c:'SNG', col:'#2f8fd6', g:'gakda', ps:'Pasal 35 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Pembinaan & kerja sosial','Mengembalikan kondisi semula']), need:3, stk:['dlh'], h:[5,22], w:3, sla:300, kel:['Sangkrah','Semanggi','Joyotakan','Pucang Sawit','Gilingan','Nusukan'], who:'Warga'},
+ sungai:{n:'Buang sampah ke sungai / saluran', c:'SNG', col:'#2f8fd6', g:'gakda', ps:'Pasal 35 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Pembinaan & kerja sosial','Mengembalikan kondisi semula']), need:3, stk:['dlh'], h:[5,22], w:3, sla:300, kel:['Sangkrah','Semanggi','Mojo','Joyotakan','Pucang Sawit','Gilingan','Nusukan'], who:'Warga'},
  pangan:{n:'Penjualan pangan tidak layak konsumsi', c:'PGN', col:'#7aa84a', g:'gakda', ps:'Pasal 31 ayat (1) huruf a', L:ladder(['Teguran lisan','TT','Pembinaan','Penghentian sementara kegiatan','Penghentian tetap kegiatan','Denda administratif Rp1–10jt']), need:4, angkut:'ringan', stk:['dkpp','dinkes'], h:[6,18], w:2, sla:240, kel:['Sudiroprajan','Kampung Baru','Pasar Kliwon','Kemlayan','Jebres'], who:'Pedagang'},
  kos:{n:'Rumah kos melanggar ketentuan', c:'KOS', col:'#c77dff', g:'gakda', ps:'Pasal 39 ayat (1)', L:['Teguran tertulis','Pembekuan sementara kegiatan usaha','Penghentian tetap kegiatan usaha','Pencabutan izin', PPNS], need:6, stk:['kelurahan','dpmptsp'], h:[20,26], w:1.5, sla:300, kel:['Jebres','Kentingan','Pucang Sawit','Mojosongo','Manahan'], who:'Penyelenggara kos'},
  pklbandel:{n:'PKL bandel kembali berjualan setelah ditertibkan', c:'PKB', col:'#ff7a1a', g:'tibum', ps:'Pasal 34 ayat (1) huruf c–d', L:ladder(['Teguran lisan','TT','Mengembalikan kondisi semula (angkut lapak)','Denda administratif Rp100rb–5jt']), need:10, angkut:'ringan', stk:['disdag','kelurahan'], h:[7,22], w:4, sla:180, kel:['Sriwedari','Purwosari','Kemlayan','Kampung Baru','Sudiroprajan','Manahan','Kestalan'], who:'Pedagang', hist:[3,4,5,6], tier:[2,2,5,5,1]},
  pengemis:{n:'Pengemis di persimpangan & pertokoan', c:'PGM', col:'#2fb6a3', g:'tibum', soc:1, ps:'Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Pembinaan (rujuk Dinas Sosial)','Denda administratif Rp100rb–5jt']), need:4, stk:['dinsos'], h:[7,22], w:4, sla:240, kel:['Sriwedari','Sudiroprajan','Kestalan','Kampung Baru','Manahan','Purwosari'], who:'Seorang ibu', tier:[0,1]},
- gelandangan:{n:'Gelandangan tidur di emperan / bawah jembatan', c:'GLD', col:'#1f9e8f', g:'tibum', soc:1, ps:'Pasal 20 ayat (1) huruf a', L:ladder(['Teguran lisan & pendataan','TT','Mengembalikan keadaan semula (rujuk shelter Dinsos)']), need:4, stk:['dinsos','kelurahan'], h:[20,30], w:3, sla:300, kel:['Gilingan','Kestalan','Sudiroprajan','Jebres','Sangkrah'], who:'Seorang tunawisma', tier:[0,1]},
+ gelandangan:{n:'Gelandangan tidur di emperan / bawah jembatan', c:'GLD', col:'#1f9e8f', g:'tibum', soc:1, ps:'Pasal 20 ayat (1) huruf a & Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Mengembalikan keadaan semula (rujuk shelter Dinsos)']), need:4, stk:['dinsos','kelurahan'], h:[20,30], w:3, sla:300, kel:['Gilingan','Kestalan','Sudiroprajan','Jebres','Sangkrah'], who:'Seorang tunawisma', tier:[0,1]},
  sulak:{n:'Pembersih kendaraan (sulak) di lampu merah', c:'SLK', col:'#34c3b0', g:'tibum', soc:1, ps:'Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Pembinaan (rujuk Dinas Sosial)','Denda administratif Rp100rb–5jt']), need:4, stk:['dinsos','dishub'], h:[8,21], w:3, sla:200, kel:['Purwosari','Manahan','Kestalan','Jebres','Kemlayan','Gilingan','Pajang'], who:'Dua remaja', tier:[0,1,1,2]},
  silver:{n:'Manusia silver / badut jalanan', c:'SLV', col:'#aab4c8', g:'tibum', soc:1, ps:'Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Pembinaan (rujuk Dinas Sosial)','Denda administratif Rp100rb–5jt']), need:4, stk:['dinsos'], h:[9,21], w:2, sla:200, kel:['Manahan','Purwosari','Sriwedari','Jebres'], who:'Seorang pemuda', tier:[0,1,1]},
  atribut:{n:'Bendera / atribut ormas & parpol di fasum tanpa izin', c:'ATR', col:'#d94a8c', g:'gakda', ps:'Pasal 29 ayat (1) huruf a', L:ladder(['Teguran lisan','TT','Pencopotan & pembersihan','Penghentian kegiatan','Denda administratif Rp1–5jt']), need:6, angkut:'ringan', stk:['kesbangpol','kelurahan'], h:[7,20], w:3, sla:360, who:'Pemasang', tier:[1,2,3,3,4,4,5]},
  sampah:{n:'Buang sampah sembarangan di fasum', c:'SMP', col:'#7a9a3a', g:'gakda', ps:'Pasal 29 ayat (1) huruf b', L:ladder(['Teguran lisan','TT','Membersihkan & memulihkan kondisi semula','Penghentian kegiatan','Denda administratif Rp1–5jt']), need:3, stk:['dlh','kelurahan'], h:[5,22], w:4, sla:300, who:'Warga'},
- bakar:{n:'Membakar sampah di permukiman', c:'BKR', col:'#c46a2a', g:'gakda', ps:'Tertib lingkungan, Bab IV Bagian Ketujuh', L:ladder(['Teguran lisan','TT','Penghentian kegiatan','Mengembalikan kondisi semula']), need:3, stk:['dlh','kelurahan'], h:[6,19], w:3, sla:120, who:'Warga'},
+ bakar:{n:'Membakar sampah di permukiman', c:'BKR', col:'#c46a2a', g:'gakda', ps:'UU 18/2008 Pasal 29 ayat (1) huruf g jo. Pasal 29 ayat (1) huruf b Perda 5/2025', L:ladder(['Teguran lisan','TT','Penghentian kegiatan','Mengembalikan kondisi semula']), need:3, stk:['dlh','kelurahan'], h:[6,19], w:3, sla:120, who:'Warga'},
  hewan:{n:'Hewan peliharaan berkeliaran mengganggu warga', c:'HWN', col:'#b88a5a', g:'gakda', ps:'Pasal 29 ayat (1) huruf d', L:ladder(['Teguran lisan','TT','Mengembalikan / mengganti kerusakan','Denda administratif Rp1–5jt']), need:3, stk:['dkpp','kelurahan'], h:[6,22], w:3, sla:300, who:'Pemilik hewan'},
  kandang:{n:'Kandang ternak berbau di permukiman', c:'KDG', col:'#8a6a3a', g:'gakda', ps:'Pasal 29 ayat (1) huruf e', L:ladder(['Teguran lisan','TT','Penghentian kegiatan','Pembongkaran']), need:4, angkut:'ringan', stk:['dkpp','kelurahan'], h:[8,16], w:1.5, sla:480, kel:['Mojosongo','Kadipiro','Jebres','Sangkrah','Semanggi'], who:'Pemilik kandang'},
  gazebo:{n:'Gazebo / posko / tenda di ruang milik jalan', c:'GZB', col:'#8f6aa8', g:'gakda', ps:'Pasal 26 huruf d', L:ladder(['Teguran lisan','TT','Pembinaan','Penghentian pekerjaan pembangunan','Pembongkaran bangunan']), need:8, angkut:'berat', stk:['dpupr','kecamatan'], h:[8,17], w:1.5, sla:480, who:'Pemilik', tier:[1,2,3,3]},
  drainase:{n:'Saluran drainase ditutup bangunan', c:'DRN', col:'#4a7ab0', g:'gakda', ps:'Pasal 26 huruf f, Pasal 35 ayat (1) huruf a', L:ladder(['Teguran lisan','TT','Mengembalikan kondisi semula','Pembongkaran']), need:8, angkut:'berat', stk:['dpupr','kelurahan'], h:[8,16], w:1.5, sla:480, who:'Pemilik bangunan'},
  tawuran:{n:'Tawuran / kerumunan pelajar', c:'TWR', col:'#ff4f4f', g:'tibum', ps:'Pasal 36 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Pembinaan (panggil orang tua & sekolah)']), need:12, stk:['polresta','disdik'], h:[13,18], w:1, sla:45, who:'Sekelompok pelajar', tier:[1,2,2,5]},
- konser:{n:'Pengamanan konser / festival di Manahan', c:'KSR', col:'#ffb000', g:'pam', khusus:1, ps:'Tertib keramaian (Pasal 32)', L:['Pengamanan & pengaturan PKL sekitar lokasi','Sterilisasi area & penutupan jalan','Pembubaran kegiatan'], rec:0, need:24, stk:['polresta','dishub','disdag'], h:[16,22], w:.4, sla:90, kel:['Manahan'], who:'Panitia'},
- vvip:{n:'Pengamanan kunjungan tamu VVIP', c:'VIP', col:'#ffd700', g:'pam', khusus:1, ps:'Pengamanan kegiatan Pemkot', L:['Pengamanan rute & sterilisasi PKL','Pengamanan ring luar bersama aparat','Penutupan total kawasan'], rec:1, need:24, stk:['polresta','kodim','dishub'], h:[8,16], w:.3, sla:90, kel:['Kampung Baru','Baluwarti','Keprabon'], who:'Protokol'},
- takjil:{n:'Penataan PKL pasar takjil / pasar malam', c:'TKJ', col:'#e0a030', g:'tibum', khusus:1, ps:'Pasal 34 (penataan lokasi PKL)', L:['Penataan & sosialisasi lokasi','Teguran lisan pedagang di luar zona','Pengangkutan lapak di luar zona'], rec:0, need:10, stk:['disdag','kelurahan','dishub'], h:[14,20], w:.5, sla:120, kel:['Kauman','Sriwedari','Manahan','Kampung Baru'], who:'Paguyuban pedagang'},
+ konser:{n:'Pengamanan konser / festival di Manahan', c:'KSR', col:'#ffb000', g:'pam', khusus:1, ps:'Pasal 6 ayat (4) huruf d (pengamanan) jo. Pasal 32 (izin keramaian)', L:['Pengamanan & pengaturan PKL sekitar lokasi','Sterilisasi area & penutupan jalan','Pembubaran kegiatan'], rec:0, need:24, stk:['polresta','dishub','disdag'], h:[16,22], w:.4, sla:90, kel:['Manahan'], who:'Panitia'},
+ vvip:{n:'Pengamanan kunjungan tamu VVIP', c:'VIP', col:'#ffd700', g:'pam', khusus:1, ps:'Pasal 6 ayat (4) huruf d–e (pengamanan & pengawalan)', L:['Pengamanan rute & sterilisasi PKL','Pengamanan ring luar bersama aparat','Penutupan total kawasan'], rec:1, need:24, stk:['polresta','kodim','dishub'], h:[8,16], w:.3, sla:90, kel:['Kampung Baru','Baluwarti','Keprabon'], who:'Protokol'},
+ takjil:{n:'Penataan PKL pasar takjil / pasar malam', c:'TKJ', col:'#e0a030', g:'tibum', khusus:1, ps:'Pasal 34 ayat (1) huruf d (penataan PKL)', L:['Penataan & sosialisasi lokasi','Teguran lisan pedagang di luar zona','Pengangkutan lapak di luar zona'], rec:0, need:10, stk:['disdag','kelurahan','dishub'], h:[14,20], w:.5, sla:120, kel:['Kauman','Sriwedari','Manahan','Kampung Baru'], who:'Paguyuban pedagang'},
  ri7:{n:'PGOT berkumpul di sekitar kediaman Presiden RI ke-7', c:'RI7', col:'#ffd700', g:'tibum', soc:1, khusus:1, ps:'Pasal 22 ayat (1)', L:ladder(['Teguran lisan & pendataan','TT','Pembinaan (rujuk Dinas Sosial)','Denda administratif Rp100rb–5jt']), need:8, stk:['dinsos','kelurahan','polresta'], h:[6,20], w:.8, sla:90, kel:['Sumber'], lm:'Rumah Presiden RI ke-7', who:'Sekelompok warga dari luar kota', tier:[0,1,1,2]},
- coffee:{n:'Sarpras coffee shop memakai trotoar / citywalk', c:'CFS', col:'#a0522d', g:'gakda', khusus:1, ps:'Pasal 20 ayat (1) huruf b–c', L:ladder(['Teguran lisan','TT','Mengembalikan keadaan semula (angkut kursi & meja)','Pembongkaran']), need:8, angkut:'ringan', stk:['disdag','dpmptsp','dishub'], h:[9,23], w:1.2, sla:180, kel:['Sriwedari','Purwosari','Penumping','Kemlayan','Keprabon'], who:'Pengelola coffee shop', tier:[1,2,2,3,5]},
- ormas:{n:'Massa ormas memprotes penertiban', c:'ORM', col:'#ff2d55', g:'konflik', ps:'Pengamanan & penanganan konflik sosial', L:['Audiensi & dialog bersama Kesbangpol','Terima perwakilan, pengamanan bersama Polresta','Bubarkan paksa massa'], rec:1, need:24, stk:['kesbangpol','polresta'], h:[9,22], w:0, sla:60, who:'Koordinator lapangan ormas'},
- serang:{n:'Petugas diserang saat penertiban', c:'SRG', col:'#ff0033', g:'konflik', ps:'Perlindungan petugas, koordinasi Polresta', L:['Mundur teratur, amankan petugas & lapor Polresta','Amankan pelaku bersama Polresta, visum & laporan polisi','Balas dengan kekerasan'], rec:1, need:16, stk:['polresta','dinkes'], h:[8,23], w:0, sla:30, who:'Pelaku penyerangan'},
- ancam:{n:'Petugas diancam oknum LSM', c:'ACM', col:'#e0115f', g:'konflik', ps:'Perlindungan petugas', L:['Tetap tenang, dokumentasikan & lapor atasan','Laporkan ke Polresta atas pengancaman','Konfrontasi balik di lokasi'], rec:0, need:8, stk:['polresta'], h:[8,22], w:0, sla:60, who:'Oknum LSM'},
- demomako:{n:'Unjuk rasa di depan Mako Satpol PP', c:'DMK', col:'#ff3d6e', g:'konflik', ps:'Pengamanan kantor & aset', L:['Terima perwakilan & dialog terbuka','Pengamanan ring bersama Polresta, dialog terbatas','Tutup gerbang & abaikan massa'], rec:0, need:20, stk:['polresta','kesbangpol'], h:[9,16], w:0, sla:60, who:'Koordinator aksi'},
- pohon:{n:'Pohon tumbang menutup jalan', c:'PHN', col:'#3e9b4f', g:'linmas', ps:'Bab V Linmas', L:['Amankan & tutup lokasi','Evakuasi warga','Bantu penanganan bersama dinas'], rec:2, need:6, angkut:'berat', stk:['dlh','bpbd','damkar'], h:[0,24], w:2, sla:60},
- banjir:{n:'Genangan / banjir permukiman', c:'BJR', col:'#2e6fd6', g:'linmas', ps:'Bab V Linmas', L:['Amankan & tutup lokasi','Evakuasi warga','Bantu penanganan bersama dinas'], rec:1, need:12, stk:['bpbd','damkar','kelurahan'], h:[0,24], w:1, sla:60, kel:['Sangkrah','Semanggi','Joyotakan','Pucang Sawit','Jebres','Kedung Lumbu'], season:1},
- kebakaran:{n:'Kebakaran (pengamanan lokasi)', c:'KBK', col:'#ff5a2a', g:'linmas', ps:'Bab V Linmas', L:['Amankan & tutup lokasi','Evakuasi warga','Bantu penanganan bersama dinas'], rec:0, need:6, stk:['damkar','polresta'], h:[0,24], w:1, sla:30},
- demo:{n:'Unjuk rasa di depan Balaikota', c:'DMO', col:'#ff3d6e', g:'pam', ps:'Pengamanan aset & kegiatan Pemkot', L:['Pengamanan persuasif & dialog','Bentuk barikade (PHH)','Pembubaran paksa'], rec:0, need:30, stk:['polresta','kodim'], h:[9,16], w:.5, sla:60, kel:['Kampung Baru'], who:'Massa aksi'}
+ coffee:{n:'Sarpras coffee shop memakai trotoar / citywalk', c:'CFS', col:'#a0522d', g:'gakda', khusus:1, ps:'Pasal 20 ayat (1) huruf b–c & Pasal 26 huruf c', L:ladder(['Teguran lisan','TT','Mengembalikan keadaan semula (angkut kursi & meja)','Pembongkaran']), need:8, angkut:'ringan', stk:['disdag','dpmptsp','dishub'], h:[9,23], w:1.2, sla:180, kel:['Sriwedari','Purwosari','Penumping','Kemlayan','Keprabon'], who:'Pengelola coffee shop', tier:[1,2,2,3,5]},
+ ormas:{n:'Massa ormas memprotes penertiban', c:'ORM', col:'#ff2d55', g:'konflik', ps:'Pasal 6 ayat (4) huruf g (penanganan unjuk rasa & kerusuhan massa), Pasal 7 (bantuan Polri/TNI)', L:['Audiensi & dialog bersama Kesbangpol','Terima perwakilan, pengamanan bersama Polresta','Bubarkan paksa massa'], rec:1, need:24, stk:['kesbangpol','polresta'], h:[9,22], w:0, sla:60, who:'Koordinator lapangan ormas'},
+ serang:{n:'Petugas diserang saat penertiban', c:'SRG', col:'#ff0033', g:'konflik', ps:'Pasal 7 (bantuan Polri/TNI) & Pasal 11; tindak pidana diproses Polresta', L:['Mundur teratur, amankan petugas & lapor Polresta','Amankan pelaku bersama Polresta, visum & laporan polisi','Balas dengan kekerasan'], rec:1, need:16, stk:['polresta','dinkes'], h:[8,23], w:0, sla:30, who:'Pelaku penyerangan'},
+ ancam:{n:'Petugas diancam oknum LSM', c:'ACM', col:'#e0115f', g:'konflik', ps:'Pasal 9 (humanis, tegas, sesuai SOP); pengancaman diproses Polresta', L:['Tetap tenang, dokumentasikan & lapor atasan','Laporkan ke Polresta atas pengancaman','Konfrontasi balik di lokasi'], rec:0, need:8, stk:['polresta'], h:[8,22], w:0, sla:60, who:'Oknum LSM'},
+ demomako:{n:'Unjuk rasa di depan Mako Satpol PP', c:'DMK', col:'#ff3d6e', g:'konflik', ps:'Pasal 6 ayat (4) huruf d & g (pengamanan, penanganan unjuk rasa)', L:['Terima perwakilan & dialog terbuka','Pengamanan ring bersama Polresta, dialog terbatas','Tutup gerbang & abaikan massa'], rec:0, need:20, stk:['polresta','kesbangpol'], h:[9,16], w:0, sla:60, who:'Koordinator aksi'},
+ pohon:{n:'Pohon tumbang menutup jalan', c:'PHN', col:'#3e9b4f', g:'linmas', ps:'Pasal 43–47 Perda 5/2025 (penyelenggaraan Linmas)', L:['Amankan & tutup lokasi','Evakuasi warga','Bantu penanganan bersama dinas'], rec:2, need:6, angkut:'berat', stk:['dlh','bpbd','damkar'], h:[0,24], w:2, sla:60},
+ banjir:{n:'Genangan / banjir permukiman', c:'BJR', col:'#2e6fd6', g:'linmas', ps:'Pasal 43–47 Perda 5/2025 (penyelenggaraan Linmas)', L:['Amankan & tutup lokasi','Evakuasi warga','Bantu penanganan bersama dinas'], rec:1, need:12, stk:['bpbd','damkar','kelurahan'], h:[0,24], w:1, sla:60, kel:['Sangkrah','Semanggi','Joyotakan','Pucang Sawit','Jebres','Kedung Lumbu'], season:1},
+ kebakaran:{n:'Kebakaran (pengamanan lokasi)', c:'KBK', col:'#ff5a2a', g:'linmas', ps:'Pasal 43–47 Perda 5/2025 (penyelenggaraan Linmas)', L:['Amankan & tutup lokasi','Evakuasi warga','Bantu penanganan bersama dinas'], rec:0, need:6, stk:['damkar','polresta'], h:[0,24], w:1, sla:30},
+ demo:{n:'Unjuk rasa di depan Balaikota', c:'DMO', col:'#ff3d6e', g:'pam', ps:'Pasal 6 ayat (4) huruf d & g (pengamanan, penanganan unjuk rasa)', L:['Pengamanan persuasif & dialog','Bentuk barikade (PHH)','Pembubaran paksa'], rec:0, need:30, stk:['polresta','kodim'], h:[9,16], w:.5, sla:60, kel:['Kampung Baru'], who:'Massa aksi'},
+ esk:{n:'Menawarkan jasa seks komersial di tempat umum', c:'ESK', col:'#c2185b', g:'tibum', soc:1, ps:'Pasal 24 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Pembinaan (rujuk Dinas Sosial)']), need:6, stk:['dinsos','polresta'], h:[20,28], w:1.2, sla:180, kel:['Gilingan','Kestalan','Setabelan','Jebres','Sangkrah'], who:'Seorang perempuan'},
+ oplosan:{n:'Membuat / menjual minuman oplosan', c:'OPL', col:'#8e0000', g:'gakda', ps:'Pasal 25 ayat (1) huruf a', L:['Teguran lisan','Peringatan tertulis','Penghentian sementara kegiatan','Penghentian tetap kegiatan','Denda administratif Rp1–10 juta', PPNS], need:8, angkut:'ringan', stk:['polresta','dinkes'], h:[16,26], w:1, sla:240, kel:['Mojosongo','Semanggi','Mojo','Kadipiro','Joglo'], who:'Pemilik warung'},
+ penginapan:{n:'Penginapan membiarkan praktik terlarang', c:'PNG', col:'#7b1fa2', g:'gakda', ps:'Pasal 37 ayat (1)', L:['Teguran tertulis','Pembekuan sementara kegiatan usaha','Penghentian tetap kegiatan usaha','Pencabutan izin','Denda administratif Rp500rb–5jt'], need:6, stk:['dpmptsp','kelurahan'], h:[19,27], w:.8, sla:600, kel:['Gilingan','Kestalan','Keprabon','Kepatihan Wetan'], who:'Pengelola penginapan'},
+ tukanggigi:{n:'Praktik tukang gigi / pengobatan tanpa izin', c:'TGI', col:'#00897b', g:'gakda', ps:'Pasal 41 ayat (1)', L:['Teguran lisan','Teguran tertulis','Penghentian kegiatan'], need:3, stk:['dinkes'], h:[9,17], w:.6, sla:720, who:'Pemilik praktik'},
+ jualhewan:{n:'Jual beli hewan di fasilitas umum', c:'JHW', col:'#a1887f', g:'gakda', ps:'Pasal 29 ayat (1) huruf c', L:ladder(['Teguran lisan','TT','Membersihkan & memulihkan kondisi semula','Penghentian kegiatan','Denda administratif Rp1–5 juta']), need:5, angkut:'ringan', stk:['dkpp','disdag'], h:[6,12], w:.8, sla:240, kel:['Pasar Kliwon','Sangkrah','Jebres','Nusukan'], who:'Pedagang hewan'},
+ rokokpelajar:{n:'Pelajar merokok dengan seragam sekolah', c:'RKP', col:'#6d4c41', g:'tibum', ps:'Pasal 36 ayat (1) huruf d', L:['Teguran lisan','Teguran tertulis (surat ke sekolah)','Pembinaan bersama sekolah & orang tua'], need:3, stk:['disdik'], h:[7,15], w:1, sla:120, who:'Beberapa pelajar'},
+ rongsok:{n:'Kendaraan rusak / rongsokan dibiarkan di jalan', c:'RSK', col:'#757575', g:'tibum', ps:'Pasal 20 ayat (1) huruf d', L:ladder(['Teguran lisan','TT','Mengembalikan keadaan semula (pindahkan kendaraan)','Pembongkaran / pengangkutan']), need:5, angkut:'berat', stk:['dishub','kelurahan'], h:[7,17], w:.8, sla:600, who:'Pemilik kendaraan'},
+ // ---- aduan di luar kewenangan Satpol PP (tombol "Orak Kudu Satpol PP") ----
+ nw_jalan:{n:'Jalan berlubang membahayakan pengendara', c:'JLN', col:'#90a4ae', g:'nonwew', nw:'dpupr', ps:'Bukan kewenangan Satpol PP — pemeliharaan jalan oleh DPUPR', L:[], need:0, stk:['dpupr'], h:[0,24], w:1.2, sla:600, who:'Pelapor'},
+ nw_sampahtps:{n:'Sampah TPS menumpuk belum diangkut', c:'TPS', col:'#90a4ae', g:'nonwew', nw:'dlh', ps:'Bukan kewenangan Satpol PP — pengangkutan sampah oleh DLH', L:[], need:0, stk:['dlh'], h:[0,24], w:1.2, sla:600, who:'Pelapor'},
+ nw_air:{n:'Air PDAM mati sejak pagi', c:'AIR', col:'#90a4ae', g:'nonwew', nw:'pdam', ps:'Bukan kewenangan Satpol PP — layanan Perumda Air Minum Toya Wening', L:[], need:0, stk:['pdam'], h:[0,24], w:.9, sla:600, who:'Pelapor'},
+ nw_maling:{n:'Pencurian sepeda motor di kampung', c:'CRI', col:'#90a4ae', g:'nonwew', nw:'polresta', ps:'Bukan kewenangan Satpol PP — tindak pidana ditangani Polresta', L:[], need:0, stk:['polresta'], h:[0,24], w:.9, sla:600, who:'Pelapor'},
+ nw_ktp:{n:'Pengurusan KTP-el / KK lambat', c:'KTP', col:'#90a4ae', g:'nonwew', nw:'dukcapil', ps:'Bukan kewenangan Satpol PP — administrasi kependudukan oleh Dispendukcapil', L:[], need:0, stk:['dukcapil'], h:[7,20], w:.8, sla:600, who:'Pelapor'},
+ nw_lalin:{n:'Lampu lalu lintas mati, persimpangan semrawut', c:'LLN', col:'#90a4ae', g:'nonwew', nw:'dishub', ps:'Bukan kewenangan Satpol PP — rekayasa & sarana lalu lintas oleh Dishub', L:[], need:0, stk:['dishub'], h:[0,24], w:.9, sla:300, who:'Pelapor'},
+ nw_listrik:{n:'Listrik padam satu RW', c:'PLN', col:'#90a4ae', g:'nonwew', nw:'pln', ps:'Bukan kewenangan Satpol PP — gangguan listrik ditangani PLN', L:[], need:0, stk:['pln'], h:[0,24], w:.7, sla:300, who:'Pelapor'},
+ nw_bansos:{n:'Bantuan sosial belum cair', c:'BNS', col:'#90a4ae', g:'nonwew', nw:'dinsos', ps:'Bukan kewenangan Satpol PP — penyaluran bansos oleh Dinas Sosial', L:[], need:0, stk:['dinsos'], h:[7,20], w:.7, sla:600, who:'Pelapor'},
+ nw_narkoba:{n:'Dugaan peredaran narkoba di kos', c:'NRK', col:'#90a4ae', g:'nonwew', nw:'bnn', ps:'Bukan kewenangan Satpol PP — narkotika ditangani BNN Kota / Polresta', L:[], need:0, stk:['bnn','polresta'], h:[0,24], w:.6, sla:300, who:'Pelapor'},
+ nw_pohonrawan:{n:'Pohon besar rawan tumbang (belum tumbang)', c:'PRW', col:'#90a4ae', g:'nonwew', nw:'dlh', ps:'Bukan kewenangan Satpol PP — perawatan & pemangkasan pohon oleh DLH', L:[], need:0, stk:['dlh'], h:[7,17], w:.7, sla:600, who:'Pelapor'},
+ nw_sekolah:{n:'Keluhan PPDB / zonasi sekolah', c:'PPD', col:'#90a4ae', g:'nonwew', nw:'disdik', ps:'Bukan kewenangan Satpol PP — urusan Dinas Pendidikan', L:[], need:0, stk:['disdik'], h:[7,20], w:.5, sla:600, who:'Pelapor'},
+ nw_puskesmas:{n:'Antrean layanan puskesmas terlalu lama', c:'PKM', col:'#90a4ae', g:'nonwew', nw:'dinkes', ps:'Bukan kewenangan Satpol PP — layanan kesehatan oleh Dinas Kesehatan', L:[], need:0, stk:['dinkes'], h:[7,16], w:.5, sla:600, who:'Pelapor'},
+ wl_parkir:{n:'Mobil warga parkir sembarangan menutup gang', c:'GNG', col:'#26a69a', g:'nonwew', nw:'kelurahan', wil:1, ps:'Masalah tingkat lingkungan — dimediasi RT/RW, Lurah & Satlinmas (Pasal 8 ayat (2))', L:[], need:0, stk:['kelurahan'], h:[6,23], w:1.2, sla:600, who:'Pelapor'},
+ wl_cekcok:{n:'Adu mulut antarwarga di gang', c:'CKC', col:'#26a69a', g:'nonwew', nw:'kelurahan', wil:1, ps:'Masalah tingkat lingkungan — dimediasi RT/RW, Lurah & Satlinmas (Pasal 8 ayat (2))', L:[], need:0, stk:['kelurahan'], h:[8,22], w:1, sla:600, who:'Pelapor'},
+ wl_iri:{n:'Tetangga saling sindir & menyebar gosip', c:'GSP', col:'#26a69a', g:'nonwew', nw:'kelurahan', wil:1, ps:'Masalah tingkat lingkungan — dimediasi RT/RW, Lurah & Satlinmas (Pasal 8 ayat (2))', L:[], need:0, stk:['kelurahan'], h:[8,21], w:.8, sla:600, who:'Pelapor'},
+ wl_pagar:{n:'Sengketa pagar & pohon antartetangga', c:'PGR', col:'#26a69a', g:'nonwew', nw:'kelurahan', wil:1, ps:'Masalah tingkat lingkungan — dimediasi RT/RW, Lurah & Satlinmas (Pasal 8 ayat (2))', L:[], need:0, stk:['kelurahan'], h:[8,18], w:.8, sla:720, who:'Pelapor'},
+ wl_ronda:{n:'Warga enggan ikut ronda, poskamling kosong', c:'RND', col:'#26a69a', g:'nonwew', nw:'kelurahan', wil:1, ps:'Masalah tingkat lingkungan — Satlinmas & RT/RW (Pasal 8 ayat (2))', L:[], need:0, stk:['kelurahan'], h:[18,23], w:.6, sla:720, who:'Pelapor'}
 };
 const SRC = ['ULAS','WhatsApp','Media sosial','Patroli','Kelurahan','Telepon'];
 const VT = {
@@ -141,6 +167,13 @@ const ACH = [
  ['bintang100','Seratus Bintang','Kumpulkan 100 bintang', s => (s.stars || 0) >= 100],
  ['teladan','Pol PP Teladan','Rata-rata bintang minimal 2,5 setelah 20 kasus lapangan', s => { const d = s.st.sd || [0,0,0], n = d[0] + d[1] + d[2]; return n >= 20 && s.stars / n >= 2.5; }],
  ['mandiri','Patroli Mandiri','Regu patroli menyelesaikan 10 pelanggaran ringan secara mandiri', s => (s.st.auto || 0) >= 10],
+ ['opsar','Operasi Tepat Sasaran','Laksanakan 1 opsar saat masalah benar-benar gawat', s => (s.st.opsar || 0) >= 1],
+ ['pemimpin','Komandan yang Mendelegasikan','Beri 5 perintah langsung ke para Kabid', s => (s.st.ord || 0) >= 5],
+ ['bijak','Atasan yang Bijak','Tanyakan keperluan & putuskan tepat 3 pengajuan pinjaman anggota', s => (s.st.loanOK || 0) >= 3],
+ ['walikota','Kepercayaan Wali Kota','Capai 2 arahan Wali Kota', s => (s.st.wk || 0) >= 2],
+ ['mediator','Guyub Rukun','Serahkan 5 masalah antarwarga ke Kelurahan & Satlinmas', s => (s.st.wil || 0) >= 5],
+ ['dilema','Kepala Dingin','Ambil 5 keputusan tepat pada situasi mendesak', s => (s.st.dilOK || 0) >= 5],
+ ['orak','Orak Kudu Satpol PP','Teruskan 5 aduan ke instansi yang benar-benar berwenang', s => (s.st.orak || 0) >= 5],
  ['integritas','Integritas Tanpa Kompromi','Tolak suap 3 kali', s => (s.st.tolak || 0) >= 3],
  ['bersih','Bersih dari Pungli','Tindak tegas laporan pungli anggota', s => (s.st.bersih || 0) >= 1],
  ['peduli','Pimpinan Peduli','Pulihkan stamina regu 10 kali (es teh, makan, apresiasi, ishoma)', s => (s.st.stm || 0) >= 10],
@@ -270,7 +303,7 @@ function newGame(role, name) {
  regu.forEach(g => { if (HOMEKEC[g.id]) g.home = HOMEKEC[g.id]; });
  const arm = [];
  for (const [t, V] of Object.entries(VT)) for (let i = 1; i <= V.count; i++) arm.push({id: `${V.p}-${i}`, t, sts: 'siaga'});
- S = {v: 4, opd: OPD_DEF(), autoRingan: true, autoSebar: true, role, name, day: 1, min: 7 * 60, spd: 1, tib: 62, war: 64, ang: 50000000 * ((ROLES.find(r => r.k === role).fx.budget) || 1), xp: 0, regu, arm, adu: [], ops: [], hist: {}, guard: {}, nid: 1, log: [], ach: {}, hint: true,
+ S = {v: 4, mapK: 54, opd: OPD_DEF(), autoRingan: true, autoSebar: true, role, name, day: 1, min: 7 * 60, spd: 1, tib: 62, war: 64, ang: 50000000 * ((ROLES.find(r => r.k === role).fx.budget) || 1), xp: 0, regu, arm, adu: [], ops: [], hist: {}, guard: {}, nid: 1, log: [], ach: {}, hint: true,
   st: {cases: 0, sop: 0, humanis: 0, fast: 0, koord: 0, social: 0, linmas: 0, nights: 0, clean: 0, cfd: 0, types: {}},
   td: {cases: 0, miss: 0, cost: 0, tib: 62, war: 64, sop: 0, sk: {}}, tut: 0};
  applyShift(true);
@@ -332,7 +365,7 @@ const curPos = op => posAlong(op.path, op.len, (tNow() - op.t0) / Math.max(.01, 
 function applyShift(init) {
  const sh = curShift();
  for (const g of S.regu) {
-  if (g.pam) continue;
+  if (g.pam || g.sts === 'opsar') continue;
   if (g.sh === sh) { if (g.sts === 'lepas') { g.sts = 'siaga'; g.st = 100; } }
   else if ((g.sts === 'standby' || g.sts === 'keliling') && !init) { const op = S.ops.find(o => o.id === g.op); if (op) recall(op, 'mako'); }
   else if ((g.sts === 'siaga' || g.sts === 'istirahat') && !g.tmp) { if (g.lembur) g.lembur = 0; g.sts = 'lepas'; }
@@ -350,7 +383,7 @@ function spawn(forceType, forceKel) {
  if (!forceType && Math.random() < .08) return spawnOut();
  if (!type) {
   const busy = k => S.adu.some(a => a.type === k && a.sts !== 'selesai');
-  const cand = Object.entries(AT).filter(([k, t]) => inHours(t.h, h) && !((t.g === 'pam' || t.khusus) && busy(k)) && !t.season);
+  const cand = Object.entries(AT).filter(([k, t]) => inHours(t.h, h) && !((t.g === 'pam' || t.khusus) && busy(k)) && !t.season && !(S.supp && S.supp[k] > S.min && Math.random() < .75));
   let tot = cand.reduce((s, [, t]) => s + t.w, 0), r = Math.random() * tot;
   for (const [k, t] of cand) { r -= t.w; if (r <= 0) { type = k; break; } }
   if (!type) return;
@@ -367,10 +400,11 @@ function spawn(forceType, forceKel) {
  const node = type === 'demomako' ? M.mako.node : type === 'demo' ? LMK('Balaikota Surakarta').node : type === 'konser' ? LMK('Stadion Manahan').node : T.lm ? LMK(T.lm).node : pick(K.nodes);
  const key = `${type}-${node}`;
  if (S.hist[key] === undefined) S.hist[key] = T.rec !== undefined ? 0 : pick(T.hist || [0, 0, 0, 1, 1, 2, 3, 4]);
- const tier = T.g === 'konflik' ? pick([3, 4, 5]) : T.rec !== undefined || T.g === 'linmas' ? -1 : pick(T.tier || [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5]);
+ const tier = T.g === 'konflik' ? pick([3, 4, 5]) : T.rec !== undefined || T.g === 'linmas' || T.nw ? -1 : pick(T.tier || [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 6]);
  const org = T.g === 'konflik' ? (type === 'ancam' ? pick(LSM) : pick(ORMAS)) : type === 'atribut' ? pick(PARTAI).n : null;
  const a = {id: S.nid++, type, org, kel: K.id, node, key, tier, t: S.min, sev: T.khusus ? 2 : 1, sts: 'baru', src: T.g === 'pam' ? 'Intelijen / surat masuk' : pick(SRC), who: T.who || 'Warga', esc: 0};
  S.adu.push(a);
+ S.recent = (S.recent || []).filter(r => r.t > S.min - 2880); S.recent.push({type, kec: K.k, t: S.min});
  logm(`${T.khusus ? 'Tugas khusus' : 'Aduan baru'} <b>[${esc(K.n)}]</b> ${T.n}`);
  if (T.khusus) toast('Tugas khusus', T.n);
  SND.play('alert');
@@ -392,7 +426,7 @@ function handleOut(a, choice) {
  const kab = a.out.kab;
  if (choice === 'fwd') { S.war = clamp(S.war + 2, 0, 100); S.tib = clamp(S.tib + .5, 0, 100); S.xp += 10; S.st.fwd = (S.st.fwd || 0) + 1; logm(`Aduan #${a.id} diteruskan ke Satpol PP Kab. ${kab}`); toast('Aduan diteruskan', `Diteruskan ke Satpol PP Kabupaten ${kab} sesuai kewenangan wilayah`); }
  else if (choice === 'ign') { S.war = clamp(S.war - 2, 0, 100); logm(`Aduan #${a.id} diabaikan tanpa tindak lanjut`); }
- a.sts = 'terlewat'; dirty.side = dirty.hud = 1; checkAch();
+ a.sts = 'terlewat'; S.st.miss = (S.st.miss || 0) + 1; dirty.side = dirty.hud = 1; checkAch();
 }
 
 /* ---------------- operations ---------------- */
@@ -524,7 +558,7 @@ function resumeKeliling(op) {
 function kelilingScan(op) {
  if (op.ph !== 'jalan' || op.tgt) return;
  const p = posAlong(op.path, op.len, (S.min - op.t0) / Math.max(.01, op.t1 - op.t0));
- const a = S.adu.filter(x => x.sts === 'baru' && !x.out && x.kel >= 0 && !op.skip.includes(x.id) && AT[x.type].g !== 'pam').map(x => [x, Math.hypot(M.gn[x.node][0] - p.x, M.gn[x.node][1] - p.y)]).filter(([, d]) => d < 110).sort((x, y) => x[1] - y[1])[0];
+ const a = S.adu.filter(x => x.sts === 'baru' && !x.out && x.kel >= 0 && !op.skip.includes(x.id) && AT[x.type].g !== 'pam' && !AT[x.type].nw).map(x => [x, Math.hypot(M.gn[x.node][0] - p.x, M.gn[x.node][1] - p.y)]).filter(([, d]) => d < 110).sort((x, y) => x[1] - y[1])[0];
  if (!a) return;
  const A = a[0]; op.tgt = A.id; A.sts = 'didisposisi'; A.op = op.id; A.patrol = op.regu[0];
  startOp(op, nearestNode(p), A.node, op.sp / .6);
@@ -579,7 +613,7 @@ function kelilingModal(gid) {
  const g = S.regu.find(x => x.id === gid);
  modal(`<div class="sm">PERINTAH PATROLI KELILING · ${g.id === 'TRC' ? 'TIM TRC' : 'REGU ' + g.id}</div><h2>Pilih rute keliling</h2>
  <p class="sm">Regu berkeliling otomatis dari kelurahan ke kelurahan. Bila menemukan pelanggaran, regu merapat. Pelanggaran ringan (mis. menghalau PKL, pengamen, sulak dengan teguran) diselesaikan sendiri oleh tim. Bila perlu keputusan, Danru melapor lewat radio dan menunggu petunjuk Anda.</p>
- <div class="chips"><button class="chip on" data-ar="">Seluruh kota<small>51 kelurahan</small></button>${KEC5.map(k => `<button class="chip" data-ar="${k}">Kec. ${k}${g.home === k ? '<small>wilayah regu</small>' : ''}</button>`).join('')}</div>
+ <div class="chips"><button class="chip on" data-ar="">Seluruh kota<small>54 kelurahan</small></button>${KEC5.map(k => `<button class="chip" data-ar="${k}">Kec. ${k}${g.home === k ? '<small>wilayah regu</small>' : ''}</button>`).join('')}</div>
  <label class="sm" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="cRing" ${S.autoRingan ? 'checked' : ''}> Izinkan tim menangani pelanggaran ringan secara mandiri</label>
  <div class="tbtn"><button class="btn" id="no">Batal</button></div>`, m => {
   m.querySelector('#no').onclick = closeModal; m.querySelector('#cRing').onchange = e => S.autoRingan = e.target.checked;
@@ -667,6 +701,364 @@ function stamina(g, k) {
  SND.play('success'); dirty.side = dirty.hud = 1; checkAch();
 }
 
+/* ================= PIMPINAN: perintah ke Kabid, tekanan Wali Kota, pinjaman anggota, OPSAR (v0.8) ================= */
+const isPimp = () => S.role === 'kasat' || S.role === 'sekre';
+const KABID = {pgtt: {n: 'Kabid PGTT', nm: 'Agung Prasetyo'}, ppud: {n: 'Kabid PPUD', nm: 'Lestari Wulandari'}, linmas: {n: 'Kabid Linmas', nm: 'Hartono Wibisono'}};
+const KEC5b = ['Laweyan', 'Banjarsari', 'Jebres', 'Pasar Kliwon', 'Serengan'];
+function freeRegu() { return S.regu.filter(g => !g.pam && g.id !== 'LMS' && ['siaga', 'standby', 'keliling'].includes(g.sts)); }
+function vehFor(g, pers) {
+ const o = S.ops.find(x => x.id === g.op); if (o && (o.kind === 'standby' || o.kind === 'keliling')) return [];
+ const v = []; let cap = 0;
+ for (const t of g.id === 'TRC' ? ['trail'] : ['rangga', 'apv', 'pregio', 'bak', 'bus']) for (const x of S.arm.filter(y => y.t === t && y.sts === 'siaga')) { if (cap >= pers) break; v.push(x.id); cap += VT[t].cap; }
+ return v;
+}
+// Kabid mengerahkan regu menangani semua aduan "baru" yang cocok, tanpa adegan lapangan (diselesaikan tim Kabid)
+function kabidSweep(filter, who) {
+ const list = S.adu.filter(a => a.sts === 'baru' && !a.out && filter(a, AT[a.type])); let n = 0;
+ for (const a of list) {
+  const gs = freeRegu().sort((x, y) => Math.hypot(...(() => { const p = M.gn[a.node], q = M.gn[(S.ops.find(o => o.id === x.op) || {}).node || M.mako.node]; return [p[0] - q[0], p[1] - q[1]]; })()) - Math.hypot(...(() => { const p = M.gn[a.node], q = M.gn[(S.ops.find(o => o.id === y.op) || {}).node || M.mako.node]; return [p[0] - q[0], p[1] - q[1]]; })()));
+  const g = gs[0]; if (!g) break;
+  const T = AT[a.type], pers = Math.min(g.n, Math.max(2, needOf(a)));
+  const veh = vehFor(g, pers); if (g.sts === 'siaga' && !veh.length) continue;
+  dispatch(a, [g.id], pers, veh, T.stk.slice());
+  const op = S.ops.find(o => o.adu === a.id && o.kind === 'aduan'); if (op) { op.auto = who; n++; }
+ }
+ return n;
+}
+function autoHandle(a, op) {
+ const T = AT[a.type], rec = recIdx(a), k = a.tier >= 0 ? TIER[a.tier].k : 0;
+ op.reply = a.tier >= 3 ? 'teg' : 'sol';
+ const r = resolve(a, op, rec, BEST(k));
+ logm(`${KABID[op.auto] ? KABID[op.auto].n : 'Tim'} menuntaskan aduan #${a.id} (${T.n}) di Kel. ${esc(M.kel[a.kel].n)}: ${'★'.repeat(r.stars)}`);
+ recall(op); dirty.side = dirty.hud = 1;
+}
+const ORD = {
+ pgtt: [['keliling', 'Perintahkan semua regu patroli keliling kecamatan', 'Regu yang siaga/standby berkeliling di kecamatan masing-masing dan menangani pelanggaran ringan sendiri.'],
+  ['sapu', 'Tuntaskan semua aduan ketertiban yang belum ditangani', 'Kabid PGTT mengerahkan regu terdekat. Kasus ditangani timnya tanpa Anda turun ke lapangan.']],
+ ppud: [['gakda', 'Tuntaskan semua aduan penegakan Perda yang menumpuk', 'Kabid PPUD menangani kasus gakda (reklame, bangunan, miras, dll.) sesuai tahapan sanksi.'],
+  ['kajian', 'Minta kajian: perlukah operasi besar (opsar)?', 'Kabid PPUD memetakan tingkat kegawatan tiap jenis pelanggaran dan mengusulkan opsar bila perlu.']],
+ linmas: [['satlinmas', 'Aktifkan Satlinmas seluruh kelurahan (12 jam)', 'Kejadian darurat lebih cepat ditangani dan risiko aset tak terjaga berkurang.'],
+  ['bencana', 'Tuntaskan semua kejadian darurat / bencana', 'Kabid Linmas mengerahkan regu dan Satlinmas ke lokasi kejadian.']]};
+function kabidOrder(b, k) {
+ S.ordDay = S.ordDay || {}; const key = b + k;
+ if (S.ordDay[key] === S.day && k !== 'kajian') { toast(KABID[b].n, 'Perintah ini sudah dilaksanakan hari ini.'); return; }
+ const tired = S.regu.filter(g => !g.pam && g.sts !== 'lepas').reduce((s, g) => s + g.st, 0) / Math.max(1, S.regu.filter(g => !g.pam && g.sts !== 'lepas').length) < 35;
+ const run = () => {
+  S.ordDay[key] = S.day; let msg = '';
+  if (k === 'keliling') { const gs = S.regu.filter(g => g.sh === curShift() && !g.pam && ['siaga', 'standby'].includes(g.sts)); gs.forEach(g => sendKeliling(g.id, g.home || null)); msg = `Siap, Ndan! ${gs.length} regu berkeliling di wilayah masing-masing.`; }
+  else if (k === 'sapu') { const n = kabidSweep((a, T) => T.g === 'tibum' && !T.nw, 'pgtt'); msg = n ? `Siap, Ndan! ${n} aduan ketertiban sedang kami tuntaskan.` : 'Siap, Ndan. Saat ini tidak ada aduan ketertiban yang menumpuk, atau regu sedang penuh.'; }
+  else if (k === 'gakda') { const n = kabidSweep((a, T) => T.g === 'gakda' && !T.nw, 'ppud'); msg = n ? `Siap, Ndan! ${n} kasus penegakan Perda kami proses sesuai tahapan.` : 'Siap, Ndan. Tidak ada kasus gakda yang menunggu, atau regu sedang penuh.'; }
+  else if (k === 'kajian') { closeModal(); setTimeout(() => opsarKajian(), 300); return; }
+  else if (k === 'satlinmas') { S.satlinmas = S.min + 720; opdAdj('kelurahan', 2); msg = 'Siap, Ndan! Satlinmas di 54 kelurahan sudah kami siagakan.'; }
+  else if (k === 'bencana') { const n = kabidSweep((a, T) => T.g === 'linmas', 'linmas'); msg = n ? `Siap, Ndan! ${n} kejadian kami tangani bersama Satlinmas.` : 'Siap, Ndan. Tidak ada kejadian darurat saat ini.'; }
+  S.st.ord = (S.st.ord || 0) + 1;
+  logm(`Perintah ${S.role === 'kasat' ? 'Kasatpol PP' : 'Sekretaris'} ke ${KABID[b].n}: ${ORD[b].find(x => x[0] === k)[1]}`);
+  modal(`<div class="sm">LAPORAN ${KABID[b].n.toUpperCase()}</div><h2>${esc(KABID[b].nm)}</h2><div class="note" style="border-left:4px solid #3ec46d">"${msg}"</div><div class="tbtn"><button class="btn pri" id="ok">Lanjutkan</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
+  dirty.side = dirty.hud = 1; checkAch();
+ };
+ if (tired && ['keliling', 'sapu', 'gakda', 'bencana'].includes(k)) {
+  modal(`<div class="sm">${KABID[b].n.toUpperCase()}</div><h2>${esc(KABID[b].nm)}</h2><div class="note" style="border-left:4px solid #ffcc00">"Siap, Ndan. Izin menyampaikan: rata-rata stamina regu sudah di bawah 35%. Kalau dipaksa, risiko salah langkah di lapangan naik. Tetap dilaksanakan?"</div><div class="tbtn"><button class="btn pri" id="y">Tetap laksanakan</button><button class="btn" id="n">Istirahatkan dulu personil</button></div>`, m => { m.querySelector('#y').onclick = () => { closeModal(); setTimeout(run, 300); }; m.querySelector('#n').onclick = () => { closeModal(); toast(KABID[b].n, 'Siap, personil diistirahatkan dulu. Pertimbangkan es teh atau ishoma.'); }; });
+ } else run();
+}
+/* ---------- tekanan / target dari Wali Kota ---------- */
+const WK = [
+ {k: 'pkl', n: 'Koridor bebas PKL', d: kc => `Wali Kota meminta trotoar di Kec. ${kc} bebas PKL. Tuntaskan 3 aduan PKL di kecamatan itu dalam 2 hari.`, types: ['pkl', 'pklbandel', 'takjil', 'coffee'], need: 3, dur: 2880},
+ {k: 'pgot', n: 'Kota ramah tanpa PGOT', d: kc => `Banyak keluhan PGOT di Kec. ${kc}. Wali Kota minta 3 kasus PGOT ditangani humanis dalam 2 hari.`, types: ['pengemis', 'gelandangan', 'sulak', 'silver', 'pengamen', 'ri7'], need: 3, dur: 2880},
+ {k: 'atribut', n: 'Kota bersih dari atribut liar', d: kc => `Menjelang agenda kota, Wali Kota minta spanduk & atribut liar di Kec. ${kc} ditertibkan: 2 kasus dalam 1 hari.`, types: ['reklame', 'atribut'], need: 2, dur: 1440},
+ {k: 'nomiss', n: 'Tidak ada aduan terlewat', d: () => 'Wali Kota menyoroti aduan yang terlambat ditangani. Hari ini tidak boleh ada satu pun aduan terlewat.', nomiss: 1, dur: 0},
+ {k: 'lingk', n: 'Kampung bersih', d: kc => `Program kampung bersih di Kec. ${kc}: tuntaskan 2 aduan sampah / sungai / pembakaran dalam 2 hari.`, types: ['sampah', 'bakar', 'sungai'], need: 2, dur: 2880}];
+function wkNew() {
+ if (S.wk && !S.wk.done) return;
+ const by = atasanOf();
+ const W = pick(WK), kc = pick(KEC5b);
+ S.wk = {by, k: W.k, n: W.n, txt: W.d(kc).replace('Wali Kota', by), kc: W.nomiss ? null : kc, need: W.need || 0, prog: 0, start: S.min, due: W.nomiss ? (Math.floor(S.min / 1440) + 1) * 1440 - 1 : S.min + W.dur, nomiss: W.nomiss || 0, miss0: S.st.miss || 0, done: 0};
+ S.spd = 0; SND.play('alert');
+ modal(`<div class="sm">ARAHAN ${S.wk.by.toUpperCase()} · ${tstr(S.min)}</div><h2>📌 ${esc(S.wk.n)}</h2><div class="note" style="border-left:4px solid #ffcc00">${esc(S.wk.txt)}</div><p class="sm">Batas waktu: Hari ke-${Math.floor(S.wk.due / 1440) + 1} pukul ${tstr(S.wk.due)}. Berhasil: kepercayaan warga & dukungan anggaran. Gagal: teguran ${S.wk.by}; dua kali gagal = mutasi.</p><div class="tbtn"><button class="btn pri" id="ok">Siap laksanakan</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
+ logm(`<b>Arahan ${S.wk.by}:</b> ${esc(S.wk.n)}`); dirty.side = 1;
+}
+function wkProgress(a) {
+ const w = S.wk; if (!w || w.done || w.nomiss) return; const W = WK.find(x => x.k === w.k);
+ if (W.types.includes(a.type) && M.kel[a.kel].k === w.kc) { w.prog++; if (w.prog >= w.need) wkFinish(true); dirty.side = 1; }
+}
+function wkCheck() {
+ const w = S.wk; if (!w || w.done) return;
+ if (w.nomiss && (S.st.miss || 0) > w.miss0) return wkFinish(false);
+ if (S.min >= w.due) wkFinish(!!w.nomiss);
+}
+function wkFinish(ok) {
+ const w = S.wk; w.done = 1; S.st.wk = (S.st.wk || 0) + (ok ? 1 : 0);
+ if (ok) { S.war = clamp(S.war + 5, 0, 100); S.ang += 3000000; opdAdj('kecamatan', 2); toast(`Apresiasi ${w.by || 'Wali Kota'}`, `"${w.n}" tuntas. Tambahan anggaran operasional Rp3 juta.`); logm(`Target ${w.by || 'Wali Kota'} tercapai: ${esc(w.n)}`); SND.play('achieve'); }
+ else { S.war = clamp(S.war - 6, 0, 100); addTension(5, 'target atasan gagal'); SND.play('fail'); strike(`arahan "${w.n}" tidak tercapai`); if (!S.over) checkOver(); }
+ dirty.side = dirty.hud = 1; checkAch();
+}
+/* ---------- pengajuan pinjaman anggota (Kokarda, Bank Jateng, Bank Solo) ---------- */
+const LOANSRC = ['Kokarda (koperasi pegawai)', 'Bank Jateng', 'Bank Solo'];
+const LOANWHY = [
+ {k: 'sekolah', t: 'Biaya masuk kuliah anak pertama, Ndan. Diterima di universitas negeri.', ok: 1},
+ {k: 'rumah', t: 'Renovasi atap rumah yang bocor parah, Ndan. Kalau hujan anak-anak tidur di ruang tamu.', ok: 1},
+ {k: 'sakit', t: 'Biaya operasi ibu saya, Ndan. Sebagian tidak ditanggung BPJS.', ok: 1},
+ {k: 'usaha', t: 'Modal usaha katering istri, Ndan, buat tambahan penghasilan.', ok: 1},
+ {k: 'nikah', t: 'Biaya pernikahan adik saya, Ndan. Saya anak sulung.', ok: 1},
+ {k: 'motor', t: 'Ganti motor, Ndan. Motor lama sering mogok buat berangkat dinas.', ok: 1},
+ {k: 'pinjol', t: '(menunduk) ...buat menutup utang pinjol, Ndan. Bunganya sudah berlipat.', ok: 0},
+ {k: 'judol', t: '(gugup) ...ada keperluan pribadi, Ndan. (Rekan regunya diam-diam menyebut dia sering main judi online.)', ok: 0},
+ {k: 'gaya', t: 'Beli HP baru dan liburan keluarga, Ndan. Biar nggak kalah sama tetangga.', ok: 2}];
+const NAMA_ANG = ['Bripda... eh, maaf, Pol PP Dimas Arya', 'Pol PP Sri Lestari', 'Pol PP Bagus Santoso', 'Pol PP Wahyu Nugroho', 'Pol PP Retno Anggraini', 'Pol PP Eko Saputro', 'Pol PP Fitri Handayani', 'Pol PP Joko Purnomo', 'Pol PP Nurul Hidayah', 'Pol PP Agus Riyanto'];
+function loanNew() {
+ const g = pick(S.regu.filter(x => !x.pam && x.id !== 'LMS')), W = pick(LOANWHY);
+ const nm = pick(NAMA_ANG.slice(1)), amt = pick([10, 15, 25, 30, 50, 75, 100]) * 1000000, src = pick(LOANSRC), cic = pick([0, 0, 1, 2]);
+ S.loanQ = S.loanQ || []; S.loanQ.push({id: S.nid++, nm, reg: g.id, amt, src, why: W.k, cic, asked: 0, t: S.min});
+ toast('Pengajuan pinjaman', `${nm} (Regu ${g.id}) mengajukan rekomendasi pinjaman ke ${src}.`); logm(`Pengajuan pinjaman ${nm} ke ${src} menunggu persetujuan`); dirty.side = 1;
+}
+function loanModal(L) {
+ const W = LOANWHY.find(x => x.k === L.why); S.spd = 0;
+ modal(`<div class="sm">PENGAJUAN PINJAMAN · PERSETUJUAN ATASAN LANGSUNG</div><h2>${esc(L.nm)}</h2><div class="sm">Regu ${L.reg} · ke <b>${L.src}</b> · ${rp(L.amt)} · tenor 3–5 tahun, potong gaji · cicilan berjalan: ${L.cic ? L.cic + ' pinjaman lain' : 'tidak ada'}</div>
+ <p>Sebagai pimpinan, Anda berhak menanyakan keperluan pinjaman sebelum memberi rekomendasi dan persetujuan potong gaji.</p>
+ ${L.asked ? `<div class="note" style="border-left:4px solid #ffcc00">"${esc(W.t)}"</div>` : ''}
+ <div class="sank">${L.asked ? '' : '<button data-l="ask"><span><b>Tanyakan keperluannya</b> dulu</span></button>'}
+ <button data-l="ok"><span>Setujui rekomendasi penuh ${rp(L.amt)}</span></button>
+ <button data-l="half"><span>Setujui sebagian (${rp(L.amt / 2)}) supaya cicilan ringan</span></button>
+ <button data-l="no"><span>Tolak dan beri pembinaan pengelolaan keuangan</span></button>
+ <button data-l="konsel"><span>Tunda, rujuk ke konseling (Kasubbag Kepegawaian)</span></button></div>`, m => m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
+  const c = b.dataset.l;
+  if (c === 'ask') { L.asked = 1; closeModal(); setTimeout(() => loanModal(L), 250); return; }
+  S.loanQ = S.loanQ.filter(x => x !== L); const g = S.regu.find(x => x.id === L.reg); let fb = '', good = true;
+  const heavy = L.cic >= 2;
+  if (c === 'ok' || c === 'half') {
+   if (W.ok === 0) { good = false; S.etik = S.etik || 0; fb = W.k === 'judol' ? 'Pinjaman cair, tapi habis untuk judi online. Dua bulan kemudian anggota itu terlilit utang lagi dan kinerjanya turun.' : 'Utang pinjol tertutup, tapi tanpa pembinaan pola yang sama terulang.'; if (g) g.st = Math.max(0, g.st - 15); S.war = clamp(S.war - (W.k === 'judol' ? 3 : 1), 0, 100); if (W.k === 'judol' && !L.asked) addEtik(1, `menyetujui pinjaman tanpa menanyakan keperluan (anggota terlibat judi online)`); }
+   else if (heavy && c === 'ok') { good = false; fb = 'Cicilan menumpuk, gaji bersih anggota tinggal sedikit. Ia mulai sering izin karena mencari tambahan penghasilan.'; if (g) g.st = Math.max(0, g.st - 8); }
+   else { fb = W.ok === 2 ? 'Disetujui. Anggota senang, walau keperluannya konsumtif.' : 'Disetujui. Anggota sangat lega dan berterima kasih. Semangat kerja regunya naik.'; if (g) g.st = Math.min(100, g.st + (W.ok === 1 ? 15 : 5)); }
+  } else if (c === 'no') { if (W.ok === 1) { good = false; fb = 'Ditolak, padahal keperluannya mendesak dan wajar. Anggota kecewa, semangat regunya turun.'; if (g) g.st = Math.max(0, g.st - 12); } else fb = 'Ditolak dengan pembinaan keuangan. Anggota awalnya kecewa, tapi terhindar dari utang yang lebih dalam.'; }
+  else { if (W.ok === 0) { fb = 'Tepat. Anggota mendapat pendampingan konseling dan rencana pelunasan bertahap. Ia terhindar dari jerat yang lebih dalam.'; S.st.konsel = (S.st.konsel || 0) + 1; if (g) g.st = Math.min(100, g.st + 5); } else { good = W.ok !== 1; fb = W.ok === 1 ? 'Ditunda, padahal keperluannya mendesak. Anggota harus mencari pinjaman lain dengan bunga lebih tinggi.' : 'Ditunda dan dibina. Anggota menimbang ulang kebutuhannya.'; } }
+  if (!L.asked) fb += ' (Catatan: Anda tidak menanyakan keperluannya lebih dulu.)';
+  S.st.loan = (S.st.loan || 0) + 1; if (good && L.asked) S.st.loanOK = (S.st.loanOK || 0) + 1;
+  closeModal(); setTimeout(() => modal(`<div class="sm">HASIL KEPUTUSAN</div><h2>${good ? 'Keputusan bijak' : 'Perlu dievaluasi'}</h2><div class="note" style="border-left:4px solid ${good ? '#3ec46d' : '#ff6b6b'}">${esc(fb)}</div><div class="tbtn"><button class="btn pri" id="ok">Tutup</button></div>`, mm => mm.querySelector('#ok').onclick = closeModal), 250);
+  logm(`Pinjaman ${esc(L.nm)}: ${c === 'ok' ? 'disetujui' : c === 'half' ? 'disetujui sebagian' : c === 'no' ? 'ditolak' : 'dirujuk konseling'}`); dirty.side = 1; checkAch();
+ }));
+}
+/* ---------- OPSAR: operasi besar ---------- */
+const OPSAR = {
+ pgot: {n: 'Operasi Penjaringan PGOT', ps: 'Pasal 20 ayat (1) huruf a & Pasal 22 ayat (1) Perda 5/2025', types: ['pengemis', 'gelandangan', 'sulak', 'silver', 'pengamen', 'ri7'], thr: 4, stk: ['dinsos', 'polresta'], malam: 0, hasil: n => `${n} PGOT dijaring dan diserahkan ke rumah singgah Dinas Sosial untuk asesmen dan pembinaan.`},
+ minol: {n: 'Operasi Pekat Miras & Oplosan', ps: 'Pasal 25 ayat (1) huruf a–c Perda 5/2025', types: ['mirasjual', 'oplosan', 'mabuk'], thr: 3, stk: ['polresta', 'dinkes'], malam: 1, hasil: n => `${n * 12} botol miras/oplosan disita dari ${n} warung tanpa izin. Pemilik membuat surat pernyataan, berkas diteruskan ke PPNS.`},
+ esk: {n: 'Operasi Penertiban ESK & Pemondokan', ps: 'Pasal 24 ayat (1) huruf c, Pasal 37–40 Perda 5/2025', types: ['esk', 'penginapan', 'kos'], thr: 2, stk: ['dinsos', 'polresta', 'kelurahan'], malam: 1, hasil: n => `${n} orang terjaring dan dibina Dinas Sosial; ${Math.max(1, Math.round(n / 3))} penginapan/kos diberi teguran tertulis.`},
+ dbhcht: {n: 'Operasi Gempur Rokok Ilegal (DBHCHT)', ps: 'UU 39/2007 tentang Cukai; kegiatan penegakan hukum didanai DBHCHT bersama Bea Cukai', types: ['_rokok'], thr: 3, stk: ['polresta', 'disdag'], malam: 0, hasil: n => `${n * 140} batang rokok tanpa pita cukai ditemukan di ${n} toko. Barang & pemilik diserahkan ke Bea Cukai Surakarta untuk proses lebih lanjut.`},
+ pkl: {n: 'Operasi Penertiban PKL Serentak', ps: 'Pasal 34 ayat (1) Perda 5/2025', types: ['pkl', 'pklbandel', 'takjil', 'coffee'], thr: 5, stk: ['disdag', 'dishub', 'kecamatan'], malam: 0, hasil: n => `${n} lapak di fasilitas umum ditata; ${Math.round(n / 2)} PKL didaftarkan ke lokasi resmi Dinas Perdagangan.`},
+ reklame: {n: 'Operasi Sapu Bersih Reklame & Atribut', ps: 'Pasal 29 ayat (1) huruf a & Pasal 18 ayat (1) huruf b Perda 5/2025', types: ['reklame', 'atribut', 'vandal'], thr: 4, stk: ['dpmptsp', 'kesbangpol'], malam: 0, hasil: n => `${n * 6} spanduk, baliho, dan atribut liar diturunkan dan diangkut ke gudang Mako.`},
+ pelajar: {n: 'Operasi Penertiban Pelajar Jam Sekolah', ps: 'Pasal 36 ayat (1) Perda 5/2025', types: ['pelajar', 'tawuran', 'rokokpelajar'], thr: 3, stk: ['disdik', 'polresta'], malam: 0, hasil: n => `${n * 4} pelajar berseragam di luar sekolah didata dan diantar kembali; sekolah & orang tua dipanggil untuk pembinaan.`}};
+function opsarHeat(k, kc) {
+ const O = OPSAR[k]; if (k === 'dbhcht') return (S.intelRokok || 0);
+ const since = S.min - 2880;
+ return (S.recent || []).filter(r => O.types.includes(r.type) && r.t >= since && (!kc || r.kec === kc)).length + S.adu.filter(a => a.sts === 'baru' && O.types.includes(a.type) && (!kc || M.kel[a.kel].k === kc)).length * .5;
+}
+function opsarKajian() {
+ const rows = Object.entries(OPSAR).map(([k, O]) => { const h = opsarHeat(k), lv = h >= O.thr ? 'GAWAT' : h >= O.thr * .6 ? 'WASPADA' : 'AMAN'; return {k, O, h, lv}; }).sort((a, b) => b.h / b.O.thr - a.h / a.O.thr);
+ const usul = rows.find(r => r.lv === 'GAWAT');
+ modal(`<div class="sm">KAJIAN KABID PPUD · ${tstr(S.min)}</div><h2>Peta kegawatan pelanggaran (48 jam)</h2>
+ <div style="display:grid;gap:6px">${rows.map(r => `<div><div class="sm" style="display:flex;justify-content:space-between"><span>${r.O.n}</span><b style="color:${r.lv === 'GAWAT' ? '#ff6b6b' : r.lv === 'WASPADA' ? '#ffcc00' : '#3ec46d'}">${r.lv}</b></div><div class="bar2"><i style="width:${Math.min(100, r.h / r.O.thr * 100)}%;background:${r.lv === 'GAWAT' ? '#e8403a' : r.lv === 'WASPADA' ? '#ffcc00' : '#3ec46d'}"></i></div></div>`).join('')}</div>
+ <div class="note" style="margin-top:8px">${usul ? `"Izin, Ndan. Untuk <b>${usul.O.n}</b> sudah masuk kategori gawat. Kami usulkan operasi besar."` : '"Izin, Ndan. Belum ada yang gawat. Cukup ditangani lewat patroli dan disposisi biasa."'}</div>
+ <div class="tbtn">${usul && isPimp() ? `<button class="btn pri" id="go">Rencanakan ${usul.O.n}</button>` : ''}${usul && S.role === 'ppud' ? '<button class="btn pri" id="usul">Ajukan usulan opsar ke Kasatpol PP</button>' : ''}<button class="btn" id="no">Tutup</button></div>`, m => {
+  m.querySelector('#no').onclick = closeModal;
+  const g = m.querySelector('#go'); if (g) g.onclick = () => { closeModal(); setTimeout(() => opsarPlan(usul.k), 300); };
+  const u = m.querySelector('#usul'); if (u) u.onclick = () => { closeModal(); setTimeout(() => opsarPlan(usul.k, 1), 300); };
+ });
+}
+function opsarPlan(k, asUsul) {
+ const P = {k: k || 'pgot', kc: null, nreg: 3, stk: [], malam: 0}; S.spd = 0;
+ const render = () => { const O = OPSAR[P.k], h = opsarHeat(P.k, P.kc), cost = 2500000 + P.nreg * 600000;
+  return `<div class="sm">${asUsul ? 'USULAN OPSAR KABID PPUD' : 'RENCANA OPERASI BESAR (OPSAR)'}</div><h2>${O.n}</h2><div class="sm">Dasar: ${O.ps}</div>
+  <h4>JENIS OPERASI</h4><div class="chips">${Object.entries(OPSAR).map(([kk, OO]) => `<button class="chip ${P.k === kk ? 'on' : ''}" data-k="${kk}">${OO.n.replace('Operasi ', '')}</button>`).join('')}</div>
+  <h4>SASARAN WILAYAH</h4><div class="chips"><button class="chip ${!P.kc ? 'on' : ''}" data-c="">Seluruh kota</button>${KEC5b.map(c => `<button class="chip ${P.kc === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
+  <h4>KEKUATAN</h4><div class="step"><button data-n="-1">−</button><b>${P.nreg} regu</b><button data-n="1">+</button><span class="sm">± ${P.nreg * 8} personil, ditarik dari tugas rutin 4 jam</span></div>
+  <h4>WAKTU</h4><div class="chips"><button class="chip ${!P.malam ? 'on' : ''}" data-m="0">Siang</button><button class="chip ${P.malam ? 'on' : ''}" data-m="1">Malam</button></div>
+  <h4>INSTANSI PENDUKUNG</h4><div class="chips">${Object.entries(STK).map(([kk, n]) => `<button class="chip ${P.stk.includes(kk) ? 'on' : ''}" data-s="${kk}">${n}</button>`).join('')}</div>
+  <div class="note">Tingkat kegawatan saat ini: <b style="color:${h >= O.thr ? '#ff6b6b' : '#ffcc00'}">${h.toFixed(1)} / ambang ${O.thr}</b>${h < O.thr ? ' · <b>belum gawat</b>: opsar berisiko dinilai pemborosan.' : ' · <b>gawat</b>, layak operasi besar.'}<br>Biaya ± ${rp(cost)}</div>
+  <div class="tbtn"><button class="btn pri" id="go">${asUsul ? 'Kirim usulan ke Kasatpol PP' : 'Laksanakan opsar'}</button><button class="btn" id="no">Batal</button></div>`; };
+ const bind = m => {
+  m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { P.k = b.dataset.k; P.stk = []; up(); });
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { P.kc = b.dataset.c || null; up(); });
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { P.nreg = clamp(P.nreg + +b.dataset.n, 2, 6); up(); });
+  m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { P.malam = +b.dataset.m; up(); });
+  m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s2 = b.dataset.s; P.stk = P.stk.includes(s2) ? P.stk.filter(x => x !== s2) : [...P.stk, s2]; up(); });
+  m.querySelector('#no').onclick = closeModal;
+  m.querySelector('#go').onclick = () => { closeModal(); setTimeout(() => asUsul ? opsarUsulKasat(P) : opsarStart(P), 300); };
+ };
+ const up = () => { const m = $('#mod'), sc = m.scrollTop; m.innerHTML = render(); bind(m); m.scrollTop = sc; };
+ modal(render(), bind);
+}
+// pemain = Kabid PPUD: Kasatpol PP (NPC) menilai usulan
+function opsarUsulKasat(P) {
+ const O = OPSAR[P.k], h = opsarHeat(P.k, P.kc), stkOK = O.stk.every(x => P.stk.includes(x)), cost = 2500000 + P.nreg * 600000;
+ const ok = h >= O.thr && stkOK && cost <= S.ang;
+ const why = h < O.thr ? 'Kondisinya belum gawat. Opsar itu untuk masalah besar, sementara ini cukup patroli dan disposisi rutin.' : !stkOK ? `Koordinasinya belum lengkap. Libatkan ${O.stk.filter(x => !P.stk.includes(x)).map(x => STK[x]).join(', ')} dulu.` : cost > S.ang ? 'Anggaran tidak cukup bulan ini.' : '';
+ S.st.usul = (S.st.usul || 0) + 1;
+ modal(`<div class="sm">DISPOSISI KASATPOL PP</div><h2>${ok ? '✅ Usulan disetujui' : '❌ Usulan ditolak'}</h2><div class="note" style="border-left:4px solid ${ok ? '#3ec46d' : '#ff6b6b'}">"${ok ? `Saya ACC. Laksanakan ${O.n} dengan ${P.nreg} regu. Jaga humanis, dokumentasikan, laporkan hasilnya.` : why}"</div><div class="tbtn"><button class="btn pri" id="ok">${ok ? 'Laksanakan' : 'Siap, Ndan'}</button></div>`, m => m.querySelector('#ok').onclick = () => { closeModal(); if (ok) { S.st.usulOK = (S.st.usulOK || 0) + 1; setTimeout(() => opsarStart(P), 300); } });
+}
+// pemain = Kasat/Sekretaris: menerima usulan PPUD (NPC)
+function opsarUsulNPC() {
+ const cand = Object.entries(OPSAR).map(([k, O]) => [k, opsarHeat(k) / O.thr]).sort((a, b) => b[1] - a[1]);
+ const [k, ratio] = Math.random() < .35 ? pick(cand) : cand[0]; const O = OPSAR[k];
+ if (S.usulAt && S.min - S.usulAt < 1440) return; S.usulAt = S.min;
+ S.spd = 0; SND.play('alert');
+ modal(`<div class="sm">NOTA DINAS KABID PPUD · ${tstr(S.min)}</div><h2>Usulan ${O.n}</h2><div class="note">"Izin, Ndan. Berdasarkan pemetaan 48 jam terakhir, kami usulkan ${O.n.toLowerCase()} dengan 3 regu, melibatkan ${O.stk.map(x => STK[x]).join(', ')}. Dasar: ${O.ps}."</div>
+ <p class="sm">Tingkat kegawatan menurut data: <b style="color:${ratio >= 1 ? '#ff6b6b' : '#ffcc00'}">${(ratio * 100).toFixed(0)}% dari ambang</b>. Opsar hanya dilakukan untuk masalah gawat yang perlu penanganan besar-besaran.</p>
+ <div class="tbtn"><button class="btn pri" id="acc">ACC usulan</button><button class="btn" id="tolak">Tolak usulan</button><button class="btn" id="kaji">Minta kajian lengkap</button></div>`, m => {
+  m.querySelector('#acc').onclick = () => { closeModal(); if (ratio >= 1) { S.st.accOK = (S.st.accOK || 0) + 1; setTimeout(() => opsarStart({k, kc: null, nreg: 3, stk: O.stk.slice(), malam: O.malam}), 300); } else { S.war = clamp(S.war - 2, 0, 100); S.ang -= 3000000; toast('Opsar kurang tepat', 'Operasi dijalankan saat kondisi belum gawat. Hasil minim, anggaran terbuang, dan publik menilai berlebihan.'); logm(`Opsar ${O.n} dilaksanakan tanpa urgensi: hasil minim`); dirty.hud = 1; } };
+  m.querySelector('#tolak').onclick = () => { closeModal(); if (ratio >= 1) { S.war = clamp(S.war - 4, 0, 100); addTension(6, 'masalah gawat dibiarkan'); toast('Usulan ditolak', 'Masalah yang sudah gawat dibiarkan. Keluhan warga terus bertambah.'); } else { S.war = clamp(S.war + 1, 0, 100); S.st.tolakTepat = (S.st.tolakTepat || 0) + 1; toast('Keputusan tepat', 'Kondisi belum gawat. Anggaran dihemat, penanganan lewat patroli rutin.'); } dirty.hud = 1; checkAch(); };
+  m.querySelector('#kaji').onclick = () => { closeModal(); setTimeout(opsarKajian, 300); };
+ });
+}
+function opsarStart(P) {
+ const O = OPSAR[P.k], cost = 2500000 + P.nreg * 600000;
+ const gs = S.regu.filter(g => !g.pam && g.id !== 'LMS' && ['siaga', 'standby', 'keliling'].includes(g.sts)).slice(0, P.nreg);
+ if (gs.length < 2) { toast('Opsar tertunda', 'Minimal 2 regu harus siaga. Tarik regu ke Mako dulu.'); return; }
+ gs.forEach(g => { const o = S.ops.find(x => x.id === g.op); if (o) { if (o.tgt) { const t2 = S.adu.find(x => x.id === o.tgt); if (t2 && t2.sts !== 'selesai') { t2.sts = 'baru'; t2.op = null; } } o.veh.forEach(v => { const V = S.arm.find(x => x.id === v); if (V) V.sts = 'siaga'; }); S.ops.splice(S.ops.indexOf(o), 1); } g.sts = 'opsar'; g.op = null; });
+ S.ang -= cost; S.td.cost += cost;
+ S.opsar = {k: P.k, kc: P.kc, regu: gs.map(g => g.id), stk: P.stk, malam: P.malam, start: S.min, end: S.min + 240, heat: opsarHeat(P.k, P.kc)};
+ logm(`<b>OPSAR dimulai:</b> ${O.n} ${P.kc ? 'Kec. ' + P.kc : 'seluruh kota'} (${gs.map(g => g.id).join(', ')})`);
+ toast('Opsar dimulai', `${O.n} · ${gs.length} regu · selesai ±4 jam`); SND.play('alert'); dirty.side = dirty.hud = 1;
+}
+function opsarEnd() {
+ const X = S.opsar, O = OPSAR[X.k]; S.opsar = null;
+ const stkOK = O.stk.filter(x => X.stk.includes(x)).length / O.stk.length, gawat = X.heat >= O.thr, waktuOK = !O.malam || X.malam;
+ const n = Math.max(gawat ? 3 : 1, Math.round(X.heat * 1.6 * (.6 + stkOK * .4) * (waktuOK ? 1 : .5) * (X.regu.length / 3)));
+ let war = gawat ? 4 + stkOK * 3 : -2, tib = gawat ? 6 : 1; if (!waktuOK) war -= 1;
+ const cleared = S.adu.filter(a => a.sts === 'baru' && O.types.includes(a.type) && (!X.kc || M.kel[a.kel].k === X.kc));
+ cleared.forEach(a => { a.sts = 'selesai'; S.st.cases++; S.td.cases++; S.st.types[a.type] = 1; });
+ S.supp = S.supp || {}; if (gawat) O.types.forEach(t => S.supp[t] = S.min + 4320);
+ if (X.k === 'dbhcht') S.intelRokok = 0;
+ X.stk.forEach(k2 => opdAdj(k2, O.stk.includes(k2) ? 2 : -1));
+ S.war = clamp(S.war + war, 0, 100); S.tib = clamp(S.tib + tib, 0, 100); S.st.opsar = (S.st.opsar || 0) + (gawat ? 1 : 0); S.xp += gawat ? 120 : 20;
+ X.regu.forEach(id => { const g = S.regu.find(x => x.id === id); if (g) { g.sts = g.sh === curShift() || g.tmp ? 'siaga' : 'lepas'; g.st = Math.max(0, g.st - 25); } });
+ const notes = [gawat ? ['ok', 'Operasi tepat sasaran: masalah memang gawat'] : ['bad', 'Kondisi belum gawat, operasi dinilai pemborosan'], stkOK >= 1 ? ['ok', 'Instansi pendukung lengkap'] : ['warn', `Instansi kurang: ${O.stk.filter(x => !X.stk.includes(x)).map(x => STK[x]).join(', ')}`], waktuOK ? ['ok', 'Waktu operasi tepat'] : ['warn', 'Sasaran banyak beroperasi malam hari, operasi siang kurang efektif']];
+ S.spd = 0; SND.play(gawat ? 'achieve' : 'fail');
+ modal(`<div class="sm">LAPORAN HASIL OPSAR · ${tstr(S.min)}</div><h2>${O.n}</h2><div class="sm">${X.kc ? 'Kec. ' + X.kc : 'Seluruh kota'} · ${X.regu.join(', ')} · ${O.ps}</div>
+ <div class="note" style="border-left:4px solid ${gawat ? '#3ec46d' : '#ffcc00'};font-size:16px">${O.hasil(n)}</div>
+ ${cleared.length ? `<p class="sm">${cleared.length} aduan terkait ikut tuntas. Pelanggaran sejenis berkurang 3 hari ke depan.</p>` : ''}
+ <div>${notes.map(([t, x]) => `<div class="sm">${t === 'ok' ? '✔' : t === 'bad' ? '✖' : '!'} ${x}</div>`).join('')}</div>
+ <div class="sm" style="margin-top:6px">Kepercayaan warga ${war >= 0 ? '+' : ''}${war.toFixed(1)} · Ketertiban +${tib}</div>
+ <div class="tbtn"><button class="btn pri" id="ok">Tutup laporan</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
+ logm(`<b>OPSAR selesai:</b> ${O.n}`); dirty.side = dirty.hud = 1; checkAch(); checkOver();
+}
+/* ---------- panel Pimpinan / Opsar ---------- */
+function pimpPanel() {
+ let h = '';
+ if (S.opsar) { const O = OPSAR[S.opsar.k]; h += `<div class="card" style="border-color:#ff6b6b"><div class="row"><b>🚨 OPSAR BERLANGSUNG</b><span class="sm">sampai ${tstr(S.opsar.end)}</span></div><div class="sm">${O.n} · ${S.opsar.kc ? 'Kec. ' + S.opsar.kc : 'seluruh kota'} · ${S.opsar.regu.join(', ')}</div></div>`; }
+ h += `<div class="card"><div class="row"><b>Penilaian kinerja</b><span class="sm">${S.strike ? `${S.strike}/2 teguran` : 'belum ada teguran'}</span></div><div class="sm">Dua teguran kinerja dari ${atasanOf()} (target gagal atau kepercayaan warga di bawah 25% saat akhir hari) = <b>mutasi acak</b> ke unit lain dan permainan berakhir.</div></div>`;
+ if (S.wk && !S.wk.done) h += `<div class="card" style="border-color:#ffcc00"><div class="row"><b>📌 Arahan ${S.wk.by || 'Wali Kota'}</b><span class="sm">batas H${Math.floor(S.wk.due / 1440) + 1} ${tstr(S.wk.due)}</span></div><div class="sm">${esc(S.wk.txt)}</div>${S.wk.nomiss ? '' : `<div class="bar2"><i style="width:${S.wk.prog / S.wk.need * 100}%;background:#ffcc00"></i></div><div class="sm">${S.wk.prog}/${S.wk.need}</div>`}</div>`;
+ if (isPimp()) {
+  (S.loanQ || []).forEach(L => { h += `<div class="card"><div class="row"><b>💳 Pengajuan pinjaman</b><span class="sm">${L.src}</span></div><div class="sm">${esc(L.nm)} · Regu ${L.reg} · ${rp(L.amt)}</div><div class="row"><button class="btn pri" data-loan="${L.id}">Tinjau pengajuan</button></div></div>`; });
+  for (const [b, K] of Object.entries(KABID)) h += `<div class="card"><div class="row"><b>Perintah ke ${K.n}</b><span class="sm">${esc(K.nm)}</span></div>${ORD[b].map(([k, n, d]) => `<div class="sm" style="margin-top:4px">${d}</div><div class="row"><button class="btn" data-ord="${b}:${k}">${n}</button></div>`).join('')}</div>`;
+  h += `<div class="card"><div class="row"><b>Operasi besar (opsar)</b></div><div class="sm">Opsar dilakukan saat masalah sudah gawat dan perlu penanganan besar-besaran. Gunakan kajian Kabid PPUD sebelum memutuskan.</div><div class="row"><button class="btn" data-ord="ppud:kajian">Minta kajian Kabid PPUD</button><button class="btn pri" id="bOpsar" ${S.opsar ? 'disabled' : ''}>Rencanakan opsar</button></div></div>`;
+ } else if (S.role === 'ppud') {
+  h += `<div class="card"><div class="row"><b>Usulan operasi besar (opsar)</b></div><div class="sm">Sebagai Kabid PPUD, Anda berwenang mengusulkan opsar kepada Kasatpol PP. Kasatpol PP bisa menyetujui atau menolak. Opsar hanya untuk masalah gawat.</div><div class="row"><button class="btn" id="bKaji">Petakan kegawatan</button><button class="btn pri" id="bUsul" ${S.opsar ? 'disabled' : ''}>Susun usulan opsar</button></div></div>`;
+ }
+ return h;
+}
+function bindPimp(pl) {
+ pl.querySelectorAll('[data-ord]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.ord.split(':'); kabidOrder(x, y); });
+ pl.querySelectorAll('[data-loan]').forEach(b => b.onclick = () => loanModal((S.loanQ || []).find(L => L.id === +b.dataset.loan)));
+ const o = pl.querySelector('#bOpsar'); if (o) o.onclick = () => opsarPlan();
+ const k = pl.querySelector('#bKaji'); if (k) k.onclick = opsarKajian;
+ const u = pl.querySelector('#bUsul'); if (u) u.onclick = () => opsarPlan(null, 1);
+}
+
+/* ---------- masalah tingkat wilayah: serahkan ke Kelurahan & Satlinmas ---------- */
+function wilModal(a) {
+ const T = AT[a.type], K = M.kel[a.kel]; S.spd = 0;
+ modal(`<div class="sm">ADUAN #${a.id} · Kel. ${esc(K.n)}</div><h2>🏘️ Serahkan ke Kelurahan & Satlinmas</h2><p><b>${T.n}</b></p><p class="sm">Masalah antarwarga di tingkat RT/RW sebaiknya dimediasi Lurah, Ketua RT/RW, dan Satlinmas kelurahan (Pasal 8 ayat (2) Perda 5/2025: Lurah membantu trantibum melalui Satlinmas). Satpol PP tidak perlu turun untuk urusan yang bisa diselesaikan secara musyawarah.</p><div class="tbtn"><button class="btn pri" id="go">Minta Lurah & Satlinmas memediasi</button><button class="btn" id="no">Batal</button></div>`, m => { m.querySelector('#no').onclick = closeModal; m.querySelector('#go').onclick = () => { closeModal(); wilResolve(a); }; });
+}
+function wilResolve(a) {
+ const T = AT[a.type], K = M.kel[a.kel];
+ if (T.wil) {
+  a.sts = 'selesai'; S.war = clamp(S.war + 1.5, 0, 100); opdAdj('kelurahan', 2); S.st.wil = (S.st.wil || 0) + 1; S.xp += 10;
+  const hasil = pick(['Lurah mengundang kedua pihak ke balai RW. Setelah musyawarah, mereka bersalaman dan sepakat menjaga kerukunan.', 'Satlinmas dan Ketua RT memediasi. Kedua warga sepakat dengan aturan bersama yang ditandatangani di atas meterai.', 'Masalah diselesaikan secara kekeluargaan di rumah Ketua RW dengan disaksikan Bhabinkamtibmas.']);
+  modal(`<div class="sm">LAPORAN KELURAHAN ${esc(K.n).toUpperCase()}</div><h2>Selesai di tingkat wilayah</h2><div class="note" style="border-left:4px solid #3ec46d">${hasil}</div><p class="sm">Personil Satpol PP tetap fokus pada pelanggaran Perda. Kepercayaan Kelurahan naik.</p><div class="tbtn"><button class="btn pri" id="ok">Siap</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
+  logm(`Aduan #${a.id} (${T.n}) dimediasi Kelurahan ${esc(K.n)} & Satlinmas`); SND.play('success');
+ } else {
+  opdAdj('kelurahan', -2); S.war = clamp(S.war - 2, 0, 100);
+  modal(`<div class="sm">KELURAHAN ${esc(K.n).toUpperCase()}</div><h2>Kelurahan tidak bisa menangani</h2><div class="note" style="border-left:4px solid #ff6b6b">"Mohon maaf, ${esc(T.n.toLowerCase())} ${T.nw ? `kewenangan ${STK[T.nw]}` : `adalah pelanggaran Perda (${T.ps}) yang penegakannya oleh Satpol PP`}. Kami tidak punya kewenangan menindak."</div><div class="tbtn"><button class="btn pri" id="ok">Pahami</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
+  SND.play('fail');
+ }
+ dirty.side = dirty.hud = 1; checkAch(); checkOver();
+}
+
+/* ================= MUTASI (semua jabatan) & KONFLIK DILEMA (v0.9) ================= */
+const MUTASI = ['UPTD Putri Cempo (pengelolaan TPA)', 'Dinas Kearsipan dan Perpustakaan (Dispersip)', 'DLH bidang kebersihan & pertamanan', 'UPT Pemakaman Dinas Perumahan', 'Staf pelayanan di kantor kecamatan', 'UPTD Parkir Dishub', 'Pos jaga gudang aset Pemkot'];
+const atasanOf = () => isPimp() ? 'Wali Kota' : ['pgtt', 'ppud', 'linmas', 'adum', 'pep', 'kepeg'].includes(S.role) ? 'Kasatpol PP' : 'Kabid';
+// strike kinerja: 2 strike = mutasi acak → game over (berlaku untuk semua jabatan)
+function strike(why) {
+ S.strike = (S.strike || 0) + 1; S.strikeLog = S.strikeLog || []; S.strikeLog.push(`Hari ke-${S.day}: ${why}`);
+ logm(`<b style="color:#ff6b6b">Catatan kinerja dari ${atasanOf()}:</b> ${why}`);
+ if (S.strike >= 2) return mutasi();
+ toast(`Teguran ${atasanOf()}`, `${why}. Teguran pertama: kegagalan berikutnya berujung mutasi.`); SND.play('fail');
+}
+function mutasi() {
+ const tujuan = pick(MUTASI), jab = (ROLES.find(r => r.k === S.role) || {}).n || 'jabatan Anda';
+ gameOver('Dimutasi', `Kinerja Anda dinilai tidak memenuhi target. Melalui SK mutasi, Anda dipindahtugaskan dari ${jab} ke <b>${tujuan}</b>.<div class="note" style="margin-top:8px">${(S.strikeLog || []).map(x => `• ${esc(x)}`).join('<br>')}</div>`, 'target atasan adalah prioritas: pantau tab Tugas, delegasikan, gunakan patroli wilayah, dan jangan biarkan aduan terlewat.');
+}
+/* ---------- konflik dilema: situasi nyata yang menuntut keputusan & strategi ---------- */
+const DILEMA = [
+ {k: 'pklancam', n: 'Paguyuban PKL mengancam demo besar', d: 'Ketua paguyuban PKL Koridor Gatsu datang ke Mako membawa 30 pedagang. Mereka menolak rencana penataan dan mengancam demo besar ke Balaikota besok pagi kalau penertiban tetap jalan.',
+  o: [['Buka dialog: undang Dinas Perdagangan & paguyuban, tawarkan lokasi relokasi', {war: 4, ten: -8, opd: {disdag: 3}, st: -5}, 'Musyawarah alot 3 jam, tapi paguyuban sepakat uji coba relokasi. Demo batal.'],
+   ['Tegas: penertiban tetap jalan sesuai jadwal, siagakan personil', {tib: 3, war: -3, ten: 10, spawn: 'demo'}, 'Penertiban berjalan, tapi besok pagi massa PKL berdemo di Balaikota.'],
+   ['Tunda penertiban tanpa batas waktu', {war: -2, tib: -4, later: 'pklancam'}, 'Situasi tenang sementara. Trotoar tetap dikuasai lapak, keluhan pejalan kaki menumpuk.'],
+   ['Minta paguyuban bayar "kompensasi" agar lapak aman', {etik: 3, war: -6}, 'Kabar permintaan uang bocor ke wartawan. Ini pungli.']]},
+ {k: 'viral', n: 'Video petugas "kasar" viral', d: 'Video 15 detik petugas menarik gerobak PKL viral di media sosial dengan judul "Satpol PP arogan". Video aslinya 4 menit dan menunjukkan pedagang sudah ditegur tiga kali.',
+  o: [['Humas rilis klarifikasi + video utuh + permintaan maaf bila ada sikap yang kurang', {war: 5, ten: -6}, 'Netizen berbalik mengapresiasi keterbukaan. Beberapa media meluruskan berita.'],
+   ['Diam saja, nanti juga reda', {war: -5, ten: 6}, 'Isu dipakai pihak lain untuk menyerang Satpol PP. Komentar negatif bertambah.'],
+   ['Minta platform menghapus video & laporkan pengunggah', {war: -7, ten: 8}, 'Dianggap anti kritik. Muncul tagar baru yang lebih ramai.'],
+   ['Hukum petugas di video tanpa pemeriksaan', {war: 1, st: -15}, 'Publik tenang, tapi anggota regu kecewa karena tidak dibela. Semangat turun.']]},
+ {k: 'dewan', n: 'Titipan anggota dewan', d: 'Seorang oknum anggota DPRD menelepon: lapak milik kerabatnya di trotoar Pasar Legi "jangan disentuh dulu". Ia mengingatkan soal pembahasan anggaran Satpol PP bulan depan.',
+  o: [['Tolak dengan sopan: aturan berlaku sama untuk semua', {war: 3, tib: 2, ang: -2000000}, 'Penertiban tetap jalan. Anggaran bulan depan sedikit dipersulit, tapi warga melihat Satpol PP adil.'],
+   ['Turuti, lewati lapak itu', {etik: 2, war: -6, tib: -2}, 'PKL lain protes karena tebang pilih. Video perbandingan beredar.'],
+   ['Laporkan ke Kasatpol PP / Inspektorat dan catat permintaan itu', {war: 2, tib: 1}, 'Permintaan tercatat resmi. Oknum itu tidak menelepon lagi.']]},
+ {k: 'bentrok', n: 'Dua kejadian sekaligus', d: 'Hujan deras: genangan setinggi lutut di Sangkrah, sementara pada jam yang sama Wali Kota meminta pengamanan kunjungan tamu negara di Balaikota. Personil siaga hanya cukup untuk satu.',
+  o: [['Prioritaskan evakuasi banjir, minta Polresta tangani pengamanan tamu', {war: 5, opd: {polresta: 2, bpbd: 2}, spawn: 'banjir'}, 'Warga terevakuasi aman. Pengamanan tamu berjalan dengan dukungan Polresta.'],
+   ['Prioritaskan tamu negara, banjir ditangani belakangan', {war: -6, tib: 2, spawn: 'banjir'}, 'Kunjungan lancar, tapi warga Sangkrah kecewa: "Satpol PP cuma mau jaga pejabat."'],
+   ['Bagi dua personil seadanya', {war: 1, tib: 1, st: -10, spawn: 'banjir'}, 'Dua-duanya tertangani, tapi personil kelelahan.']]},
+ {k: 'gaji', n: 'Anggota mengeluh honor lembur belum cair', d: 'Belasan anggota PTT/outsourcing mengeluh honor lembur bulan lalu belum cair. Ada ajakan "mogok halus": datang apel tapi enggan turun ke lapangan.',
+  o: [['Temui langsung, jelaskan proses, desak Sekretariat mempercepat pencairan', {st: 10, ang: -3000000}, 'Honor dibayar dua hari kemudian. Anggota kembali bersemangat.'],
+   ['Ancam sanksi disiplin bagi yang mogok', {st: -15, war: -1}, 'Anggota patuh di luar, tapi kerja asal-asalan. Respons aduan melambat.'],
+   ['Abaikan, itu urusan Sekretariat', {st: -10, later: 'gaji'}, 'Keluhan membesar dan dibicarakan di grup WhatsApp anggota.']]},
+ {k: 'wartawan', n: 'Wartawan minta data penertiban', d: 'Wartawan media lokal meminta data jumlah barang sitaan dan ke mana barang itu disimpan. Ada isu barang sitaan "hilang".',
+  o: [['Buka data & ajak meliput gudang sitaan', {war: 4, ten: -4}, 'Berita menyebut pengelolaan barang sitaan Satpol PP transparan.'],
+   ['Tolak: bukan informasi publik', {war: -4, ten: 5}, 'Berita terbit dengan judul "Satpol PP tertutup soal barang sitaan".'],
+   ['Arahkan lewat PPID dengan prosedur resmi', {war: 1}, 'Data diserahkan seminggu kemudian sesuai UU Keterbukaan Informasi Publik.']]},
+ {k: 'ormasbantu', n: 'Ormas menawarkan "bantuan keamanan"', d: 'Sebuah ormas fiktif menawarkan anggotanya ikut "menertibkan" PKL dengan imbalan uang harian dan seragam. Katanya biar Satpol PP tidak kekurangan personil.',
+  o: [['Tolak: penertiban hanya oleh aparat berwenang', {war: 2, ten: 3}, 'Ormas kecewa, tapi warga lega karena tidak ada "polisi swasta".'],
+   ['Terima sementara karena personil kurang', {war: -8, ten: 10, etik: 1}, 'Anggota ormas bertindak kasar ke pedagang. Satpol PP ikut disalahkan.'],
+   ['Arahkan ormas ikut sosialisasi Perda, bukan penertiban', {war: 3, opd: {kesbangpol: 2}}, 'Ormas dilibatkan sebagai mitra sosialisasi lewat Kesbangpol.']]},
+ {k: 'hoaks', n: 'Hoaks penggusuran pasar', d: 'Pesan berantai di grup WhatsApp: "Besok Satpol PP gusur Pasar Klewer, bawa barang kalian!" Pedagang mulai panik dan berkumpul.',
+  o: [['Humas segera rilis bantahan resmi + Kabid turun menenangkan pedagang', {war: 4, ten: -6}, 'Kepanikan mereda dalam dua jam.'],
+   ['Biarkan, nanti juga ketahuan hoaks', {war: -4, ten: 9}, 'Pedagang menutup lapak dan ada yang menghadang petugas patroli.'],
+   ['Laporkan penyebar ke Polresta, tanpa klarifikasi ke pedagang', {war: -1, ten: 2, opd: {polresta: 1}}, 'Penyebar diproses, tapi pedagang masih bingung karena tidak ada penjelasan.']]},
+ {k: 'mogok', n: 'Kendaraan patroli rusak', d: 'Dua mobil Rangga masuk bengkel bersamaan. Kasubbag Adum menawarkan sewa mobil sementara, atau patroli jalan kaki dan motor.',
+  o: [['Sewa 2 mobil sementara (Rp4 juta)', {ang: -4000000}, 'Patroli tetap berjalan normal.'],
+   ['Kurangi patroli, fokus aduan prioritas', {tib: -3}, 'Hemat anggaran, tapi pencegahan di wilayah melemah.'],
+   ['Pinjam kendaraan kecamatan dengan surat resmi', {opd: {kecamatan: -1}, tib: -1}, 'Kecamatan membantu, meski agak terpaksa.']]},
+ {k: 'luka', n: 'Petugas terluka saat penertiban', d: 'Seorang anggota terluka terkena lemparan batu saat penertiban bangunan liar. Keluarganya bertanya soal tanggung jawab dinas, rekan-rekannya emosi ingin "membalas".',
+  o: [['Rawat di RS, laporkan ke Polresta, evaluasi SOP & APD', {st: 5, war: 3, opd: {polresta: 2}}, 'Pelaku diproses hukum. Anggota merasa dilindungi institusi.'],
+   ['Biarkan rekan-rekannya "mengurus" pelaku', {war: -10, ten: 12, etik: 2}, 'Terjadi pemukulan balik. Kasus berbalik menjadi dugaan kekerasan aparat.'],
+   ['Rawat di RS tanpa laporan polisi agar tidak ramai', {st: -8}, 'Anggota merasa tidak dibela. Pelaku bebas.']]}];
+function dilema(k) {
+ const D = k ? DILEMA.find(x => x.k === k) : pick(DILEMA.filter(x => x.k !== S.lastDil)); if (!D || S.over) return;
+ S.lastDil = D.k; S.spd = 0; SND.play('alert');
+ modal(`<div class="sm">⚡ SITUASI MENDESAK · ${tstr(S.min)}</div><h2>${D.n}</h2><div class="note" style="border-left:4px solid #ff8a3c;font-size:16px">${D.d}</div><h4>KEPUTUSAN ANDA</h4><div class="sank">${D.o.map((o, i) => `<button data-i="${i}"><span>${o[0]}</span></button>`).join('')}</div>`, m => m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+  const [t, fx, res] = D.o[+b.dataset.i]; closeModal();
+  if (fx.war) S.war = clamp(S.war + fx.war, 0, 100); if (fx.tib) S.tib = clamp(S.tib + fx.tib, 0, 100); if (fx.ten) { if (fx.ten > 0) addTension(fx.ten, D.n.toLowerCase()); else S.tension = clamp((S.tension || 10) + fx.ten, 0, 100); }
+  if (fx.ang) { S.ang += fx.ang; S.td.cost -= Math.min(0, fx.ang); }
+  if (fx.st) S.regu.filter(g => !g.pam).forEach(g => g.st = clamp(g.st + fx.st, 0, 100));
+  if (fx.opd) for (const [k2, v] of Object.entries(fx.opd)) opdAdj(k2, v);
+  if (fx.etik) addEtik(fx.etik, `keputusan "${t}" pada situasi ${D.n.toLowerCase()}`);
+  if (fx.spawn) setTimeout(() => S && spawn(fx.spawn), 400);
+  if (fx.later) { S.laterDil = {k: fx.later, t: S.min + 600}; }
+  S.st.dil = (S.st.dil || 0) + 1; const good = (fx.war || 0) + (fx.tib || 0) - (fx.etik || 0) * 3 > 0; if (good) S.st.dilOK = (S.st.dilOK || 0) + 1;
+  logm(`Keputusan "${esc(D.n)}": ${esc(t)}`);
+  setTimeout(() => modal(`<div class="sm">DAMPAK KEPUTUSAN</div><h2>${good ? 'Langkah tepat' : 'Ada harga yang harus dibayar'}</h2><div class="note" style="border-left:4px solid ${good ? '#3ec46d' : '#ff6b6b'}">${res}</div><div class="sm">${[fx.war ? `Kepercayaan warga ${fx.war > 0 ? '+' : ''}${fx.war}` : '', fx.tib ? `Ketertiban ${fx.tib > 0 ? '+' : ''}${fx.tib}` : '', fx.st ? `Stamina personil ${fx.st > 0 ? '+' : ''}${fx.st}` : '', fx.ang ? `Anggaran ${rp(fx.ang)}` : ''].filter(Boolean).join(' · ')}</div><div class="tbtn"><button class="btn pri" id="ok">Lanjutkan</button></div>`, mm => mm.querySelector('#ok').onclick = closeModal), 300);
+  dirty.side = dirty.hud = 1; checkAch(); checkOver();
+ }));
+}
+
 /* ---------------- resolution ---------------- */
 function needOf(a) { const T = AT[a.type]; return Math.round(T.need * (1 + (a.tier >= 0 ? TIER[a.tier].k : 0) * .25)); }
 function recIdx(a) { const T = AT[a.type]; return T.rec !== undefined ? T.rec : Math.min(S.hist[a.key] || 0, T.L.length - 1); }
@@ -733,6 +1125,14 @@ function resolve(a, op, ch, ap) {
  if (fx.war && war > 0) war *= fx.war;
  if (diff > 0) { opdAdj('kelurahan', -1.5); opdAdj('kecamatan', -1); }
  if (T.rec === undefined && !stuck) S.hist[a.key] = Math.min(Math.max(S.hist[a.key] || 0, ch) + 1, L.length - 1);
+ if (a.tier === 6) { if (ap === 2 && op.stk.includes('polresta')) { war += 2; notes.push(['ok', 'Oknum yang membawa nama pejabat/aparat dihadapkan ke Polresta & dilaporkan ke atasannya. Hukum berlaku sama']); } else notes.push(['warn', 'Oknum mengaku kenal pejabat/aparat: libatkan Polresta (pendekatan ketiga) agar penindakan tidak bisa diintervensi']); }
+ if (op.reply) {
+  const hi = a.tier >= 3, R = op.reply;
+  if (R === 'kas') { war -= 3; addTension(4, 'petugas berkata kasar'); notes.push(['bad', 'Petugas berkata kasar kepada warga. Bertentangan dengan prinsip humanis Pasal 9 ayat (1) Perda 5/2025']); }
+  else if (R === 'sol') { war += hi ? .5 : 2; tib += hi ? 0 : 1; notes.push([hi ? 'info' : 'ok', hi ? 'Solusi ditawarkan, tapi pelanggar alot butuh ketegasan' : 'Menawarkan solusi nyata, pelanggar lebih mudah diajak tertib']); }
+  else if (R === 'emp') { war += hi ? 0 : 1.2; notes.push([hi ? 'info' : 'ok', hi ? 'Empati baik, tapi pelanggar alot memanfaatkan kelonggaran' : 'Pendekatan empatik membuat warga merasa dihargai']); }
+  else if (R === 'teg') { if (hi) { tib += 1.5; war += 1; notes.push(['ok', 'Tegas dan berwibawa menghadapi pelanggar alot']); } else notes.push(['info', 'Tegas, meski warga kooperatif sebenarnya cukup dengan solusi']); }
+ }
  if (op.suap === 'terima') { war -= 5; S.pungli = (S.pungli || 0) + 1; addEtik(2, `menerima suap ${rp(op.suapAmt)} saat penertiban`); notes.push(['bad', `Menerima amplop ${rp(op.suapAmt)} dari pelanggar. Ini gratifikasi/pungli: melanggar kode etik Pol PP dan bisa berujung sidang Majelis Kode Etik`]); if (Math.random() < .6) { S.pend2 = S.pend2 || []; S.pend2.push({t: S.min + rnd(60, 300), kel: a.kel, amt: op.suapAmt, reg: op.regu[0]}); } }
  else if (op.suap) { war += op.suap === 'lapor' ? 3 : 2; S.st.tolak = (S.st.tolak || 0) + 1; if (op.suap === 'lapor') opdAdj('polresta', 1); notes.push(['ok', op.suap === 'lapor' ? 'Menolak suap dan mencatatnya di berita acara. Integritas terjaga, warga mengapresiasi' : 'Menolak suap dengan tegas. Integritas petugas terjaga']); }
  const anyBad = notes.some(n => n[0] === 'bad'), anyWarn = notes.some(n => n[0] === 'warn');
@@ -755,6 +1155,7 @@ function resolve(a, op, ch, ap) {
  S.td.sk[L[ch]] = (S.td.sk[L[ch]] || 0) + 1;
  logm(`Kasus #${a.id} selesai: ${esc(L[ch])} (${'★'.repeat(stars)})`);
  dirty.side = dirty.hud = 1; checkAch();
+ if (typeof wkProgress === 'function') wkProgress(a);
  save();
  return {tib, war, stars, notes, xp};
 }
@@ -772,7 +1173,7 @@ function step(dm) {
   if (a.sts !== 'baru') continue;
   const T = AT[a.type];
   if (!a.esc && S.min - a.t > T.sla) { a.esc = 1; a.sev++; S.war = clamp(S.war - 3, 0, 100); S.tib = clamp(S.tib - 2, 0, 100); logm(`Aduan #${a.id} viral di media sosial`); SND.play('viral'); toast('Aduan viral', `${T.n} di ${esc(aduLoc(a))} belum ditindaklanjuti`); dirty.side = 1; }
-  else if (S.min - a.t > T.sla * 2) { a.sts = 'terlewat'; opdAdj('kelurahan', -1); opdAdj('kecamatan', -.5); S.war = clamp(S.war - 5, 0, 100); S.td.miss++; logm(`Aduan #${a.id} terlewat`); dirty.side = 1; }
+  else if (S.min - a.t > T.sla * 2) { a.sts = 'terlewat'; S.st.miss = (S.st.miss || 0) + 1; opdAdj('kelurahan', -1); opdAdj('kecamatan', -.5); S.war = clamp(S.war - 5, 0, 100); S.td.miss++; logm(`Aduan #${a.id} terlewat`); dirty.side = 1; }
  }
  S.adu = S.adu.filter(a => !(a.sts === 'terlewat' || (a.sts === 'selesai' && !S.ops.some(o => o.adu === a.id))));
  for (const op of [...S.ops]) {
@@ -790,7 +1191,7 @@ function step(dm) {
     op.ph = op.kind === 'pam' ? 'pam' : op.kind === 'standby' ? 'standby' : 'tiba';
     op.regu.forEach(r => { S.regu.find(x => x.id === r).sts = op.kind === 'pam' ? 'pam' : op.kind === 'standby' ? 'standby' : 'lokasi'; });
     op.veh.forEach(v => { S.arm.find(x => x.id === v).sts = 'lokasi'; });
-    if (op.kind === 'aduan') { const a = S.adu.find(x => x.id === op.adu); if (a) { a.sts = 'ditangani'; logm(`${op.regu.join('+')} tiba di Kel. ${esc(M.kel[a.kel].n)}`); SND.play('arrive'); queueField(a, op); } }
+    if (op.kind === 'aduan') { const a = S.adu.find(x => x.id === op.adu); if (a) { a.sts = 'ditangani'; logm(`${op.regu.join('+')} tiba di Kel. ${esc(M.kel[a.kel].n)}`); SND.play('arrive'); if (op.auto) { autoHandle(a, op); continue; } queueField(a, op); } }
     else if (op.kind === 'standby') logm(`${op.regu.join('+')} standby di Kel. ${esc(M.kel[op.kel].n)}`);
     else logm(`Regu ${op.regu.join('+')} berjaga di ${ASSETS.find(x => x.id === op.asset).n}`);
    } else {
@@ -805,6 +1206,7 @@ function step(dm) {
  }
  for (const h of S.ops.filter(o => o.kind === 'bantu' && o.ph === 'bantu')) { const mn = S.ops.find(o => o.id === h.link); if (!mn || mn.done || mn.ph === 'kembali') recall(h); }
  for (const g of S.regu) if (g.restUntil && S.min >= g.restUntil) { g.st = Math.min(100, g.st + (g.restGain || 20)); logm(`${g.id} selesai ${g.restKind === 'makan' ? 'makan siang' : 'ishoma'}, siap bertugas (+${g.restGain}% stamina)`); if (g.sts === 'istirahat') g.sts = g.sh === curShift() || g.tmp ? 'siaga' : 'lepas'; if (g.sts === 'standby') g.rest = 0; g.restUntil = 0; dirty.side = 1; }
+ if (S.opsar && S.min >= S.opsar.end && !modalOpen) opsarEnd();
  const drain = FX().drain || 1, rest = FX().rest || 1;
  for (const g of S.regu) {
   if (g.sts === 'siaga') g.st = Math.min(100, g.st + .05 * dm * rest);
@@ -821,6 +1223,11 @@ function step(dm) {
  if (S.war <= 0) checkOver();
 }
 function hourly(h) {
+ wkCheck(); if ((!S.wk || S.wk.done) && h >= 8 && h <= 16 && Math.random() < .08) setTimeout(() => S && !S.over && !modalOpen && wkNew(), 400);
+ if (h >= 7 && h <= 21 && !modalOpen && Math.random() < .06 && (!S.dilAt || S.min - S.dilAt > 240)) { S.dilAt = S.min; setTimeout(() => S && !S.over && !modalOpen && dilema(), 700); }
+ if (S.laterDil && S.min >= S.laterDil.t && !modalOpen) { const k = S.laterDil.k; S.laterDil = null; setTimeout(() => S && !S.over && !modalOpen && dilema(k), 900); }
+ if (isPimp()) { if (h >= 8 && h <= 15 && Math.random() < .045) loanNew(); if (!S.opsar && h >= 9 && h <= 14 && Object.entries(OPSAR).some(([k, O]) => opsarHeat(k) >= O.thr * .8) && Math.random() < .2) setTimeout(() => S && !S.over && !modalOpen && opsarUsulNPC(), 600); }
+ if (Math.random() < .04) { S.intelRokok = (S.intelRokok || 0) + 1; logm(`Info intelijen: dugaan peredaran rokok tanpa pita cukai di Kec. ${pick(KEC5b)}`); }
  if (S.pend2 && S.pend2.length) { const due = S.pend2.filter(p => p.t <= S.min); S.pend2 = S.pend2.filter(p => p.t > S.min); for (const p of due) { S.war = clamp(S.war - 8, 0, 100); addTension(8, 'video petugas menerima amplop viral'); addEtik(1, `video Regu ${p.reg} menerima amplop ${rp(p.amt)} di Kel. ${M.kel[p.kel].n} viral`); toast('Viral!', `Video petugas ${p.reg} menerima amplop di Kel. ${esc(M.kel[p.kel].n)} beredar di media sosial`); SND.play('viral'); checkOver(); } }
  if (h >= 8 && h < 21 && !modalOpen && Math.random() < .025) setTimeout(() => S && !S.over && !modalOpen && punglIEvent(), 200);
  if (S.pend && S.pend.length) { const due = S.pend.filter(p => p.t <= S.min); S.pend = S.pend.filter(p => p.t > S.min);
@@ -854,6 +1261,7 @@ function dayEnd(d) {
  if (S.td.miss === 0 && S.td.cases > 0) S.st.clean++;
  if (S.td.cases >= 3 && (S.td.stars || 0) / S.td.cases < 1.5) addEtik(1, `kinerja buruk: rata-rata bintang ${((S.td.stars || 0) / S.td.cases).toFixed(1)} dari ${S.td.cases} kasus`);
  if (S.td.miss >= 4) addEtik(1, `kinerja buruk: ${S.td.miss} aduan terlewat dalam sehari`);
+ if (S.war < 25 && S.day > 1) setTimeout(() => S && !S.over && strike(`kepercayaan warga di bawah 25% pada akhir hari`), 1200);
  if ((S.day - 1) % 30 === 0) { const add = 45000000 * (FX().budget || 1); S.ang += add; toast('Anggaran bulanan', `${rp(add)} masuk ke kas operasional`); }
  const r = {...S.td, day: d, tib1: S.tib, war1: S.war};
  S.td = {cases: 0, miss: 0, cost: 0, tib: S.tib, war: S.war, sop: 0, sk: {}, stars: 0};
@@ -1035,10 +1443,14 @@ function drawHud() {
  document.body.classList.toggle('night', isNight());
 }
 const drawFeed = () => { $('#feed').innerHTML = S.log.slice(-5).map(l => `<div>${l}</div>`).join(''); };
-const STS = {keliling:['Patroli keliling','#4fb0ff'], standby:['Standby wilayah','#2ec4b6'], pos:['Di pos Pam Aset','#b06ee6'], siaga:['Siaga di Mako','#3ec46d'], jalan:['Menuju lokasi','#ffcc00'], lokasi:['Di lokasi','#f0922f'], kembali:['Kembali ke Mako','#8fd3ff'], pam:['Pam Aset','#b06ee6'], istirahat:['Istirahat','#8a90b8'], lepas:['Lepas dinas','#4a4f78']};
+const STS = {opsar:['Operasi besar (opsar)','#ff6b6b'], keliling:['Patroli keliling','#4fb0ff'], standby:['Standby wilayah','#2ec4b6'], pos:['Di pos Pam Aset','#b06ee6'], siaga:['Siaga di Mako','#3ec46d'], jalan:['Menuju lokasi','#ffcc00'], lokasi:['Di lokasi','#f0922f'], kembali:['Kembali ke Mako','#8fd3ff'], pam:['Pam Aset','#b06ee6'], istirahat:['Istirahat','#8a90b8'], lepas:['Lepas dinas','#4a4f78']};
+let lastTabsH = '', lastPlH = '', touching = 0;
+addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#plist')) touching = 1; }, {passive: true});
+addEventListener('touchend', () => setTimeout(() => { touching = 0; }, 400), {passive: true});
 function drawSide() {
+ if (touching) return;
  const open = S.adu.filter(a => a.sts === 'baru').length + (S.rapat ? 1 : 0);
- $('#tabs').innerHTML = [['aduan','Aduan',open],['regu','Regu'],['armada','Armada'],['pam','Pam Aset'],['capaian','Capaian']].map(([k, n, c]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join('');
+ const tabsH = [['aduan','Aduan',open],['regu','Regu'],['armada','Armada'],['pam','Pam'],['capaian','Capaian'], ['pimp', isPimp() ? 'Pimpinan' : 'Tugas', ((S.loanQ || []).length + (S.wk && !S.wk.done ? 1 : 0)) || 0]].map(([k, n, c]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}${c ? `<span class="cnt">${c}</span>` : ''}</button>`).join(''); if (tabsH !== lastTabsH) { $('#tabs').innerHTML = tabsH; lastTabsH = tabsH; }
  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.tab; dirty.side = 1; });
  let h = '';
  if (tab === 'aduan') {
@@ -1077,6 +1489,8 @@ function drawSide() {
    <div class="sm">Muat ${V.cap} orang${V.angkut ? ` · angkut barang ${V.angkut}` : ''} · BBM ${rp(V.cost * costMul())}/operasi</div></div>`;
   }
   h += `<div class="card"><img src="assets/trc_unit.png" alt="Tim TRC Sapujagat" style="width:100%;border-radius:8px"><div class="sm">Tim TRC Sapujagat: 6 personil dengan 4 motor trail, tercepat menembus kemacetan.</div></div>`;
+ } else if (tab === 'pimp') {
+  h = pimpPanel();
  } else if (tab === 'pam') {
   h += `<div class="sm" style="padding:2px 4px">Setiap aset punya personil Pam Aset sendiri: ${PAM_N} orang per pos tiap shift, bergantian 3 shift. Tugasnya memantau ketertiban kawasan aset, mencegah pelanggaran di sekitarnya, dan bisa didisposisi menangani aduan terdekat.</div>`;
   for (const A of ASSETS) {
@@ -1107,7 +1521,7 @@ function drawSide() {
   for (const [k, n, d] of ACH) h += `<div class="card" style="${S.ach[k] ? 'border-color:#ffcc00' : 'opacity:.55'}"><div class="row"><b>${S.ach[k] ? '★ ' : ''}${n}</b><span class="sm">${S.ach[k] ? 'Hari ke-' + S.ach[k] : 'Terkunci'}</span></div><div class="sm">${d}</div></div>`;
   h += `<button class="btn red" id="bReset">Hapus progres & mulai ulang</button>`;
  }
- const pl = $('#plist'), sc = pl.scrollTop; pl.innerHTML = h; pl.scrollTop = sc;
+ const pl = $('#plist'); if (h === lastPlH && pl.childElementCount) return; lastPlH = h; const sc = pl.scrollTop; pl.innerHTML = h; pl.scrollTop = sc; if (tab === 'pimp') bindPimp(pl);
  const cr = $('#cRapat'); if (cr) cr.onclick = rapatModal;
  pl.querySelectorAll('[data-adu]').forEach(c => c.onclick = () => openAdu(S.adu.find(a => a.id === +c.dataset.adu)));
  pl.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => openAdu(S.adu.find(x => x.id === +b.dataset.dec)));
@@ -1239,7 +1653,7 @@ function dispoModal(a) {
   const cap = Object.entries(D.veh).reduce((s, [t, n]) => s + VT[t].cap * n, 0) + ownVeh().reduce((s, v) => s + VT[S.arm.find(x => x.id === v).t].cap, 0) + onFoot(), vCost = Object.entries(D.veh).reduce((s, [t, n]) => s + VT[t].cost * n, 0);
   const cost = (D.pers * 35000 + vCost) * costMul(), vn = Object.values(D.veh).reduce((s, n) => s + n, 0) + ownVeh().length + (onFoot() ? 1 : 0);
   const err = !D.reg.length ? 'Pilih minimal satu regu' : D.pers < 1 ? 'Tentukan jumlah personil' : !vn ? 'Pilih armada' : cap < D.pers ? `Kapasitas armada ${cap} orang, kurang untuk ${D.pers} personil` : cost > S.ang ? 'Anggaran tidak cukup' : '';
-  return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><div class="sm">DISPOSISI ADUAN #${a.id} · ${a.src} · masuk ${tstr(a.t)}</div><h2>${T.n}</h2><div>Kel. ${esc(K.n)}, Kec. ${K.k}</div><div class="sm">Dasar: ${T.ps} Perda Kota Surakarta 5/2025</div><div class="sm" style="color:#ffb36b">${histTxt(a)}</div>${a.tier >= 0 ? `<div class="sm" style="color:${TIER[a.tier].col}">Profil pelanggar: ${TIER[a.tier].n}${TIER[a.tier].k >= 3 ? ' · pertimbangkan personil lebih & libatkan aparat wilayah' : ''}</div>` : ''}</div><div class="cat" style="background:${T.col};width:54px;height:54px;font-size:16px">${T.c}</div></div>
+  return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><div class="sm">DISPOSISI ADUAN #${a.id} · ${a.src} · masuk ${tstr(a.t)}</div><h2>${T.n}</h2><div>Kel. ${esc(K.n)}, Kec. ${K.k}</div><div class="sm">${T.nw ? 'Periksa dulu: apakah aduan ini kewenangan Satpol PP?' : `Dasar: ${T.ps} Perda Kota Surakarta 5/2025`}</div><div class="sm" style="color:#ffb36b">${histTxt(a)}</div>${a.tier >= 0 ? `<div class="sm" style="color:${TIER[a.tier].col}">Profil pelanggar: ${TIER[a.tier].n}${TIER[a.tier].k >= 3 ? ' · pertimbangkan personil lebih & libatkan aparat wilayah' : ''}</div>` : ''}</div><div class="cat" style="background:${T.col};width:54px;height:54px;font-size:16px">${T.c}</div></div>
   <h4>TUGASKAN KE REGU / PERSONIL TERDEKAT</h4>${(() => { const trc = free.find(g => g.id === 'TRC'), pat = free.find(g => g.id !== 'TRC' && !g.pam); return trc ? `<div class="chips" style="margin-bottom:6px"><button class="btn" data-q="pat" ${pat ? '' : 'disabled'}>Regu patroli saja</button><button class="btn" data-q="trc">TRC saja</button><button class="btn" data-q="both" ${pat ? '' : 'disabled'}>Patroli + TRC</button></div>` : ''; })()}<div class="chips">${S.regu.filter(g => g.sts !== 'lepas').sort((x, y) => dKm(x) - dKm(y)).map(g => `<button class="chip ${D.reg.includes(g.id) ? 'on' : ''}" data-r="${g.id}" ${OKS.includes(g.sts) ? '' : 'disabled'}>${g.pam ? g.id + ' (Pam Aset)' : g.id === 'TRC' ? 'TRC' : 'Regu ' + g.id}<small>${STS[g.sts][0]}${g.sts === 'standby' ? ' · ' + esc(M.kel[(S.ops.find(o => o.id === g.op) || {}).kel]?.n || '') : ''} · ${dKm(g).toFixed(1)} km · ${g.n} org · stamina ${Math.round(g.st)}%</small></button>`).join('') || '<span class="sm">Tidak ada regu bertugas</span>'}</div>
   ${D.reg.includes('TRC') && D.reg.length > 1 ? '<div class="note">TRC Sapujagat melaju terpisah dengan motor trail dan biasanya tiba lebih dulu untuk mengamankan lokasi, lalu regu patroli menyusul.</div>' : ''}${!allMako() && D.reg.length ? `<div class="note">Regu standby berangkat dari posnya dengan kendaraannya sendiri. Personil Pam Aset bergerak dari pos aset${ownVeh().length ? '' : ' (jalan kaki bila tanpa kendaraan)'}. Armada di bawah adalah tambahan dari Mako.</div>` : ''}
   <h4>JUMLAH PERSONIL <span style="font-weight:400">(kebutuhan ±${need})</span></h4><div class="step"><button data-p="-1" aria-label="Kurangi">−</button><b>${D.pers}</b><button data-p="1" aria-label="Tambah">+</button><span class="sm">maks ${maxP()} dari regu terpilih</span></div>
@@ -1247,7 +1661,7 @@ function dispoModal(a) {
   <h4>KOORDINASI DINAS / INSTANSI</h4><div class="chips">${Object.entries(STK).map(([k, n]) => `<button class="chip ${D.stk.includes(k) ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div>
   ${(() => { const wrong = D.stk.filter(k => !T.stk.includes(k) && !(['polresta','kodim','kecamatan','kelurahan'].includes(k) && a.tier >= 3)); return wrong.length ? `<div class="note" style="border:1px solid #ffcc00">⚠ <b>Pikirkan kembali:</b> masalah "${T.n.toLowerCase()}" bukan ranah ${wrong.map(k => STK[k]).join(', ')}. Melibatkan dinas yang tidak terkait membuang waktu mereka dan menurunkan kepercayaan antarinstansi.</div>` : ''; })()}
   <div class="note">Estimasi biaya <b>${rp(cost)}</b> · kapasitas ${cap} orang${T.angkut ? ` · kasus ini mungkin butuh kendaraan angkut ${T.angkut}` : ''}${err ? `<br><span style="color:#ff8080">${err}</span>` : ''}</div>
-  <div class="tbtn"><button class="btn grn" id="send" ${err ? 'disabled' : ''}>Kirim disposisi</button><button class="btn" id="later">Nanti dulu</button></div>`;
+  <div class="tbtn"><button class="btn grn" id="send" ${err ? 'disabled' : ''}>Kirim disposisi</button><button class="btn" id="later">Nanti dulu</button><button class="btn" id="orak" style="border-color:#ff6b6b;color:#ffb3b3">✋ Orak Kudu Satpol PP</button><button class="btn" id="wil" style="border-color:#3ec46d">🏘️ Serahkan ke Kelurahan/Satlinmas</button></div>`;
  };
  const bind = m => {
   m.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const q = b.dataset.q, pat = free.find(g => g.id !== 'TRC' && !g.pam); D.reg = q === 'trc' ? ['TRC'] : q === 'pat' ? [pat.id] : [pat.id, 'TRC']; D.pers = Math.min(Math.max(D.pers, need), maxP()); autoVeh(); upd(); });
@@ -1256,6 +1670,8 @@ function dispoModal(a) {
   m.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const t = b.dataset.v; D.veh[t] = clamp(D.veh[t] + +b.dataset.d, 0, avail(t)); upd(); });
   m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s; D.stk = D.stk.includes(k) ? D.stk.filter(x => x !== k) : [...D.stk, k]; upd(); });
   m.querySelector('#later').onclick = closeModal;
+  m.querySelector('#orak').onclick = () => { closeModal(); setTimeout(() => orakModal(a), 300); };
+  m.querySelector('#wil').onclick = () => { closeModal(); setTimeout(() => wilModal(a), 300); };
   const sb = m.querySelector('#send'); if (sb) sb.onclick = () => {
    const veh = []; for (const [t, n] of Object.entries(D.veh)) S.arm.filter(v => v.t === t && v.sts === 'siaga').slice(0, n).forEach(v => veh.push(v.id));
    dispatch(a, D.reg, D.pers, veh, D.stk); closeModal(); if (S.tut <= 2) guide(3);
@@ -1263,6 +1679,42 @@ function dispoModal(a) {
  };
  const upd = () => { const m = $('#mod'), sc = m.scrollTop; m.innerHTML = render(); bind(m); m.scrollTop = sc; };
  S.spd = 0; modal(render(), bind); if (S.tut === 1) guide(2);
+}
+/* ---------- "Orak Kudu Satpol PP": menolak & meneruskan aduan ke instansi berwenang ---------- */
+function orakModal(a) {
+ const T = AT[a.type], K = M.kel[a.kel]; let pickK = null;
+ S.spd = 0;
+ const render = () => `<div class="sm">ADUAN #${a.id} · Kel. ${esc(K.n)}</div><h2>✋ Orak Kudu Satpol PP</h2><p><b>${T.n}</b></p>
+ <p class="sm">Tidak semua masalah kota urusan Satpol PP. Kalau aduan ini memang kewenangan instansi lain, teruskan ke instansi yang tepat dan beri tahu pelapor. Tapi hati-hati: menolak aduan yang sebenarnya tugas Satpol PP membuat warga kecewa.</p>
+ <h4>TERUSKAN KE</h4><div class="chips">${Object.entries(STK).filter(([k]) => !['kecamatan', 'kelurahan', 'kodim'].includes(k)).map(([k, n]) => `<button class="chip ${pickK === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}</div>
+ <div class="tbtn"><button class="btn pri" id="go" ${pickK ? '' : 'disabled'}>Teruskan aduan & balas pelapor</button><button class="btn" id="no">Batal</button></div>`;
+ const bind = m => { m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { pickK = b.dataset.k; m.innerHTML = render(); bind(m); }); m.querySelector('#no').onclick = closeModal; const g = m.querySelector('#go'); if (g) g.onclick = () => { closeModal(); orakResolve(a, pickK); }; };
+ modal(render(), bind);
+}
+function orakResolve(a, k) {
+ const T = AT[a.type], K = M.kel[a.kel];
+ if (T.nw && (k === T.nw || T.stk.includes(k))) {
+  a.sts = 'selesai'; S.war = clamp(S.war + 2, 0, 100); opdAdj(k, 3); S.st.orak = (S.st.orak || 0) + 1; S.xp += 15;
+  logm(`Aduan #${a.id} (${T.n}) diteruskan ke ${STK[k]}`);
+  modal(`<div class="sm">ADUAN DITERUSKAN</div><h2>Tepat! Ini kewenangan ${STK[k]}</h2><p>${esc(T.ps)}.</p><div class="note">Balasan ke pelapor: "Terima kasih atas laporannya. Aduan Bapak/Ibu sudah kami teruskan ke ${STK[k]} yang berwenang menangani. Untuk tindak lanjut silakan hubungi kanal pengaduan instansi tersebut."</div><p class="sm">Personil Satpol PP tetap siaga untuk urusan ketertiban umum. Kepercayaan ${STK[k]} naik.</p><div class="tbtn"><button class="btn pri" id="ok">Siap</button></div>`, m => m.querySelector('#ok').onclick = closeModal);
+  SND.play('success');
+ } else if (T.nw) {
+  opdAdj(k, -2); S.war = clamp(S.war - 1, 0, 100);
+  modal(`<div class="sm">ADUAN DIKEMBALIKAN</div><h2>${STK[k]} mengembalikan aduan</h2><div class="note">"Mohon maaf, aduan ini bukan kewenangan kami." Benar ini bukan urusan Satpol PP, tapi instansinya salah. Coba pikirkan lagi siapa yang berwenang.</div><div class="tbtn"><button class="btn pri" id="ok">Coba lagi</button></div>`, m => m.querySelector('#ok').onclick = () => { closeModal(); setTimeout(() => orakModal(a), 300); });
+  SND.play('fail');
+ } else {
+  opdAdj(k, -2); S.war = clamp(S.war - 4, 0, 100); a.esc = (a.esc || 0) + 1; addTension(3, 'aduan ditolak Satpol PP');
+  logm(`Aduan #${a.id} keliru ditolak. ${T.n} adalah kewenangan Satpol PP`);
+  modal(`<div class="sm">PENOLAKAN KELIRU</div><h2>Ini justru tugas Satpol PP!</h2><p><b>${T.n}</b> diatur dalam <b>${T.ps} Perda 5/2025</b> dan penegakannya kewenangan Satpol PP.</p><div class="note">${STK[k]} mengembalikan aduan, pelapor kecewa karena dilempar ke sana kemari. Kepercayaan warga turun.</div><div class="tbtn"><button class="btn pri" id="ok">Disposisi sekarang</button><button class="btn" id="no">Nanti</button></div>`, m => { m.querySelector('#ok').onclick = () => { closeModal(); setTimeout(() => dispoModal(a), 300); }; m.querySelector('#no').onclick = closeModal; });
+  SND.play('fail');
+ }
+ dirty.side = dirty.hud = 1; checkAch(); checkOver();
+}
+function nonwewArrive(a, op) {
+ const T = AT[a.type], tgt = T.nw;
+ if (T.wil) { S.spd = 0; modal(`<div class="sm">LAPORAN DARI LOKASI · Kel. ${esc(M.kel[a.kel].n)}</div><h2>Masalah antarwarga</h2><div class="note">"Lapor, Ndan. Ini ${esc(T.n.toLowerCase())}. Bukan pelanggaran Perda, lebih tepat dimediasi Pak RT, Lurah, dan Satlinmas. Kami bantu redakan dulu."</div><p class="sm">Satpol PP boleh membantu menenangkan, tapi penyelesaiannya di tingkat wilayah. Lain kali gunakan tombol <b>🏘️ Serahkan ke Kelurahan/Satlinmas</b>.</p><div class="tbtn"><button class="btn pri" id="ok">Serahkan ke Lurah & tarik regu</button></div>`, m => m.querySelector('#ok').onclick = () => { closeModal(); recall(op); a.sts = 'baru'; a.op = null; setTimeout(() => wilResolve(a), 300); }); S.war = clamp(S.war - .5, 0, 100); return; }
+ S.spd = 0; S.war = clamp(S.war - 2, 0, 100); opdAdj(tgt, -1);
+ modal(`<div class="sm">LAPORAN DARI LOKASI · Kel. ${esc(M.kel[a.kel].n)}</div><h2>Regu tiba, tapi...</h2><div class="note">"Lapor, Ndan. Kami sudah di lokasi. ${esc(T.n)} ini ternyata bukan ranah kita. ${esc(T.ps)}. Kami tidak bisa berbuat banyak di sini."</div><p class="sm">Personil, BBM, dan waktu terpakai untuk urusan yang seharusnya diteruskan. Lain kali gunakan tombol <b>✋ Orak Kudu Satpol PP</b>.</p><div class="tbtn"><button class="btn pri" id="ok">Teruskan ke ${STK[tgt]} dari lokasi & tarik regu</button></div>`, m => m.querySelector('#ok').onclick = () => { a.sts = 'selesai'; S.war = clamp(S.war + .5, 0, 100); recall(op); closeModal(); logm(`Regu ditarik dari aduan #${a.id}; diteruskan ke ${STK[tgt]}`); dirty.side = 1; });
 }
 const fieldQ = [];
 function queueField(a, op) { fieldQ.push([a.id, op.id]); if (!modalOpen) nextField(); }
@@ -1308,6 +1760,13 @@ function sceneText(a) {
   hiburan: `Tempat hiburan di ${k} beroperasi tanpa izin keramaian.`,
   mirasjual: `Sebuah warung di ${k} menjual minuman beralkohol tanpa izin.`,
   sungai: `Warga ${k} kedapatan membuang sampah ke sungai.`,
+  esk: `Warga melaporkan ada yang menawarkan jasa terlarang di sekitar ${k} pada malam hari.`,
+  oplosan: `Sebuah warung di ${k} diduga meracik dan menjual minuman oplosan. Ada warga yang sempat dirawat.`,
+  penginapan: `Penginapan di ${k} dilaporkan membiarkan tamu berbuat terlarang di kamar.`,
+  tukanggigi: `Praktik tukang gigi tanpa izin di ${k} dikeluhkan pasien yang gusinya bengkak.`,
+  jualhewan: `Pedagang hewan menggelar dagangan di trotoar dan taman ${k}, kotoran berserakan.`,
+  rokokpelajar: `${w} berseragam sekolah merokok di warung dekat ${k}.`,
+  rongsok: `Mobil rongsokan dibiarkan berbulan-bulan di pinggir jalan ${k}, jalan jadi sempit.`,
   pangan: `Pedagang di ${k} menjual bahan pangan yang tidak layak konsumsi.`,
   kos: `Rumah kos di ${k} dilaporkan melanggar ketentuan penyelenggaraan kos.`,
   pohon: `Pohon besar tumbang menutup jalan di ${k}.`,
@@ -1347,7 +1806,12 @@ const VENUE = a => { const t = a.type, k = M.kel[a.kel] ? M.kel[a.kel].n : '';
  if (t === 'demo') return 'balaikota'; if (t === 'demomako') return 'mako'; if (t === 'konser' || (k === 'Manahan' && /parkir|pkl|pelajar|pengamen/.test(t))) return 'manahan';
  if (['banjir', 'sungai', 'bangunan', 'kandang', 'drainase', 'gelandangan', 'bakar', 'ternak', 'hewan'].includes(t)) return 'kampung';
  if (['Sudiroprajan', 'Kampung Baru', 'Kepatihan Wetan'].includes(k) && /pkl|parkir|pengemis|pangan/.test(t)) return 'pasar';
- if (t === 'ri7') return 'kediaman'; return 'citywalk'; };
+ if (t === 'ri7') return 'kediaman';
+ if (['pelajar', 'tawuran', 'rokokpelajar'].includes(t)) return 'sekolah';
+ if (['mirasjual', 'oplosan', 'mabuk', 'hiburan', 'bising', 'esk', 'penginapan', 'kos'].includes(t)) return 'warung';
+ if (['pengamen', 'sulak', 'silver', 'pengemis', 'sumbangan', 'pohon', 'kebakaran', 'rongsok', 'vvip'].includes(t)) return 'simpang';
+ if (['jualhewan', 'pangan', 'takjil'].includes(t) || (['Pasar Kliwon', 'Setabelan', 'Kestalan', 'Gilingan', 'Nusukan', 'Kemlayan'].includes(k) && /pkl|pangan/.test(t))) return 'pasar';
+ return 'citywalk'; };
 function topScene(a) {
  const t = a.type, night = isNight(), V = VENUE(a), R = (x, y, w, h, c, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${e}/>`;
  const OL = 'stroke="#3a2614" stroke-width="1.5"';
@@ -1368,10 +1832,12 @@ function topScene(a) {
   for (let k = 0; k < 6; k++) r += `<path d="M${x + 6 + k * (w - 12) / 6} 129h${(w - 12) / 12}l-3 7h-${(w - 12) / 12 - 6}z" fill="${k % 2 ? '#fff' : ['#c0392b', '#2e7d4f', '#1f5fa8'][i % 3]}"/>`;
   return r + '</g>'; };
  let bg = '';
- if (V === 'citywalk' || V === 'manahan' || V === 'kediaman') { for (let i = 0; i < 8; i++) bg += ruko(i * 124 - 20, i + a.id); }
+ if (['citywalk', 'manahan', 'kediaman', 'simpang'].includes(V)) { for (let i = 0; i < 8; i++) bg += ruko(i * 124 - 20, i + a.id); }
  if (V === 'manahan') bg = `<g filter="url(#ds)"><path d="M-10 40Q480 -30 970 40V168H-10Z" fill="#c0503a" ${OL}/><path d="M-10 70Q480 0 970 70" stroke="#e8e2d0" stroke-width="10" fill="none"/>${Array.from({length: 12}, (_, i) => `<rect x="${i * 82}" y="96" width="40" height="72" fill="#8a3a2a"/>`).join('')}<text x="480" y="150" font-size="26" font-weight="800" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif">STADION MANAHAN</text></g>`;
  if (V === 'pasar') bg = `<g filter="url(#ds)"><path d="M120 70L220 10H740L840 70Z" fill="url(#gt)" ${OL}/><rect x="130" y="70" width="700" height="98" fill="#f5f1e6" ${OL}/><rect x="380" y="40" width="200" height="40" fill="#f5f1e6" ${OL}/><text x="480" y="68" font-size="22" font-weight="800" text-anchor="middle" fill="#8a2a1a" font-family="Barlow Condensed,sans-serif">PASAR GEDE</text>${Array.from({length: 7}, (_, i) => `<path d="M${160 + i * 96} 168V110Q${190 + i * 96} 86 ${220 + i * 96} 110V168" fill="#5a3a24" ${OL}/>`).join('')}</g><image href="assets/tugu.png" x="880" y="40" width="70" height="80"/>`;
  if (V === 'balaikota' || V === 'mako') bg = V === 'balaikota' ? `<g filter="url(#ds)"><path d="M220 80L330 20L380 0H580L630 20L740 80Z" fill="#7a3b2a" ${OL}/><path d="M380 0H580L560 20H400Z" fill="#9a4a2a"/><rect x="250" y="80" width="460" height="88" fill="#f3ead2" ${OL}/>${Array.from({length: 8}, (_, i) => `<rect x="${270 + i * 58}" y="84" width="10" height="84" fill="#8a5a32"/>`).join('')}<text x="480" y="128" font-size="20" font-weight="800" text-anchor="middle" fill="#7a3b2a" font-family="Barlow Condensed,sans-serif">BALAIKOTA SURAKARTA</text></g>` : `<g filter="url(#ds)"><rect x="200" y="30" width="560" height="138" fill="#8bc34a" ${OL}/><rect x="200" y="30" width="560" height="22" fill="#689f38"/><rect x="380" y="60" width="200" height="30" fill="#fff"/><text x="480" y="82" font-size="20" font-weight="800" text-anchor="middle" fill="#1b5e20" font-family="Barlow Condensed,sans-serif">SATPOL PP</text>${Array.from({length: 6}, (_, i) => `<rect x="${230 + i * 90}" y="100" width="50" height="56" fill="#33691e"/>`).join('')}<image href="assets/logo.png" x="330" y="56" width="34" height="42"/></g>`;
+ if (V === 'sekolah') { bg = `<g filter="url(#ds)"><rect x="120" y="54" width="720" height="114" fill="#f4f0e2" ${OL}/><path d="M100 56L480 4L860 56Z" fill="url(#gt)" ${OL}/>${Array.from({length: 9}, (_, i) => `<rect x="${150 + i * 76}" y="76" width="44" height="40" fill="${night ? '#ffd56a' : '#7fa7c9'}" ${OL}/>`).join('')}<rect x="300" y="124" width="360" height="22" rx="4" fill="#1565c0" ${OL}/><text x="480" y="140" font-size="14" font-weight="800" text-anchor="middle" fill="#fff" font-family="Barlow,sans-serif">SMP NEGERI · KOTA SURAKARTA</text><rect x="452" y="146" width="56" height="22" fill="#6b4423"/></g><rect x="60" y="20" width="4" height="148" fill="#999"/><rect x="64" y="22" width="40" height="13" fill="#e53935"/><rect x="64" y="35" width="40" height="13" fill="#fff"/>${Array.from({length: 48}, (_, i) => `<rect x="${i * 20}" y="150" width="4" height="20" fill="#455a64"/>`).join('')}<rect x="0" y="150" width="960" height="4" fill="#455a64"/>`; }
+ if (V === 'warung') { bg = ''; for (let i = 0; i < 6; i++) { const x = i * 165 - 10, nm = ['WARUNG HIK', 'KARAOKE', 'LOSMEN', 'WARUNG KOPI', 'KOS PUTRA', 'BILIAR'][i]; bg += `<g filter="url(#ds)"><path d="M${x} 70L${x + 82} 30L${x + 160} 70Z" fill="#6d4c41" ${OL}/><rect x="${x + 6}" y="70" width="148" height="98" fill="${['#5d4037', '#3e2723', '#4e342e'][i % 3]}" ${OL}/><rect x="${x + 18}" y="80" width="124" height="22" rx="4" fill="#111"/><text x="${x + 80}" y="96" font-size="13" font-weight="900" text-anchor="middle" fill="${['#ff4081', '#00e5ff', '#ffea00'][i % 3]}" font-family="Barlow,sans-serif" class="${i % 2 ? 'blinkA' : ''}">${nm}</text><rect x="${x + 30}" y="112" width="40" height="56" fill="#ffd56a" opacity=".7"/><rect x="${x + 90}" y="112" width="40" height="30" fill="#ffd56a" opacity=".5"/></g>`; } }
  if (V === 'kediaman') bg += `<g filter="url(#ds)"><rect x="500" y="60" width="260" height="108" fill="#f6f1e6" ${OL}/><path d="M480 60L630 6L780 60Z" fill="url(#gt)" ${OL}/><rect x="600" y="104" width="60" height="64" fill="#5a3a20"/><rect x="470" y="150" width="320" height="18" fill="#6b6b6b"/>${Array.from({length: 16}, (_, i) => `<rect x="${474 + i * 20}" y="140" width="4" height="28" fill="#333"/>`).join('')}</g>`;
  if (V === 'kampung') { bg = ''; for (let i = 0; i < 6; i++) { const x = i * 170 - 20; bg += `<g filter="url(#ds)"><path d="M${x} 80L${x + 80} 30L${x + 160} 80Z" fill="url(#gt)" ${OL}/><rect x="${x + 10}" y="80" width="140" height="88" fill="${['#e8dcc0', '#d9e6d0', '#f0d6b8'][i % 3]}" ${OL}/><rect x="${x + 30}" y="100" width="30" height="24" fill="#5e7f9c" ${OL}/><rect x="${x + 90}" y="110" width="34" height="58" fill="#6b4423" ${OL}/></g>`; }
   bg += Array.from({length: 48}, (_, i) => `<rect x="${i * 20}" y="160" width="3" height="14" fill="#c9a86a"/>`).join('') + R(0, 166, 960, 3, '#c9a86a'); }
@@ -1381,6 +1847,7 @@ function topScene(a) {
  else {
   s += R(0, 168, 960, 140, 'url(#pv)') + R(0, 226, 960, 7, '#e3c24a') + R(0, 300, 960, 12, '#e8e8e2') + R(0, 312, 960, 4, '#8a8a8a') + R(0, 316, 960, 190, 'url(#asp)');
   const rail = V === 'citywalk';
+  if (V === 'simpang') { for (let x = 380; x < 580; x += 28) s += R(x, 316, 16, 190, '#f2f2f2', 'opacity=".85"'); s += `<g filter="url(#ds)"><rect x="598" y="200" width="8" height="110" fill="#37474f"/><rect x="588" y="168" width="28" height="66" rx="5" fill="#212121"/><circle cx="602" cy="182" r="7" fill="#e53935" class="blinkA"/><circle cx="602" cy="201" r="7" fill="#5d4037"/><circle cx="602" cy="220" r="7" fill="#2e7d32" class="blinkB"/></g>`; }
   if (rail) { s += R(0, 352, 960, 4, '#a7adb5') + R(0, 380, 960, 4, '#a7adb5'); for (let x = 0; x < 960; x += 22) s += R(x, 348, 8, 40, '#6b5a47'); }
   for (let x = 0; x < 960; x += 80) s += R(x, 440, 44, 5, '#eee');
   s += R(0, 506, 960, 34, 'url(#pv)');
@@ -1389,9 +1856,9 @@ function topScene(a) {
   if (rail) s += `<g class="traf3"><rect x="0" y="334" width="230" height="42" rx="10" fill="#7a1f2a" ${OL}/><rect x="0" y="334" width="230" height="10" rx="5" fill="#e8d5a8"/>${Array.from({length: 6}, (_, i) => `<rect x="${16 + i * 36}" y="348" width="24" height="16" rx="3" fill="#bfe0ff"/>`).join('')}<text x="115" y="373" font-size="9" font-weight="800" text-anchor="middle" fill="#ffe7a8" font-family="Barlow,sans-serif">RAILBUS BATARA KRESNA</text></g>`;
   s += `<g class="traf1"><rect x="0" y="392" width="150" height="42" rx="8" fill="#e8771a" ${OL}/><rect x="8" y="398" width="134" height="14" rx="3" fill="#bfe0ff"/><rect x="0" y="418" width="150" height="6" fill="#fff"/><text x="75" y="432" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="Barlow,sans-serif">BATIK SOLO TRANS</text><circle cx="28" cy="436" r="7" fill="#111"/><circle cx="122" cy="436" r="7" fill="#111"/></g>`;
   s += `<g class="traf2"><path d="M0 470h28l8 -14h14v22h-50z" fill="#2c7a4a" ${OL}/><circle cx="8" cy="480" r="6" fill="#111"/><circle cx="44" cy="480" r="6" fill="#111"/><rect x="2" y="452" width="22" height="16" rx="6" fill="#e8d5a8" ${OL}/><text x="26" y="466" font-size="7" fill="#fff" font-family="Barlow,sans-serif">becak</text></g>`;
-  s += `<g transform="translate(60 360)" filter="url(#ds)"><rect width="150" height="64" rx="12" fill="#f2f2f2" ${OL}/><rect y="28" width="150" height="10" fill="#0d0d8c"/><rect x="100" y="8" width="40" height="48" rx="6" fill="#9fc3e6" ${OL}/><rect x="56" y="-6" width="12" height="8" fill="#ff3b3b" class="blinkA"/><rect x="72" y="-6" width="12" height="8" fill="#3b6bff" class="blinkB"/><text x="50" y="52" font-size="13" font-weight="800" text-anchor="middle" fill="#0d0d8c" font-family="Barlow,sans-serif">SATPOL PP</text></g>`;
+  s += `<g id="pcar0" transform="translate(60 360)" filter="url(#ds)"><rect width="150" height="64" rx="12" fill="#f2f2f2" ${OL}/><rect y="28" width="150" height="10" fill="#0d0d8c"/><rect x="100" y="8" width="40" height="48" rx="6" fill="#9fc3e6" ${OL}/><rect x="56" y="-6" width="12" height="8" fill="#ff3b3b" class="blinkA"/><rect x="72" y="-6" width="12" height="8" fill="#3b6bff" class="blinkB"/><text x="50" y="52" font-size="13" font-weight="800" text-anchor="middle" fill="#0d0d8c" font-family="Barlow,sans-serif">SATPOL PP</text></g>`;
  }
- if (V === 'kampung') s += `<g transform="translate(40 240)" filter="url(#ds)"><rect width="120" height="52" rx="10" fill="#f2f2f2" ${OL}/><rect y="22" width="120" height="8" fill="#0d0d8c"/><rect x="58" y="-6" width="10" height="7" fill="#ff3b3b" class="blinkA"/><rect x="70" y="-6" width="10" height="7" fill="#3b6bff" class="blinkB"/></g>`;
+ if (V === 'kampung') s += `<g id="pcar0" transform="translate(40 240)" filter="url(#ds)"><rect width="120" height="52" rx="10" fill="#f2f2f2" ${OL}/><rect y="22" width="120" height="8" fill="#0d0d8c"/><rect x="58" y="-6" width="10" height="7" fill="#ff3b3b" class="blinkA"/><rect x="70" y="-6" width="10" height="7" fill="#3b6bff" class="blinkB"/></g>`;
  // objek pelanggaran
  const hik = (x, y) => `<g transform="translate(${x} ${y})" filter="url(#ds)"><rect x="-34" y="-8" width="68" height="34" rx="4" fill="#8a5a2b" ${OL}/><rect x="-38" y="-30" width="76" height="26" rx="4" fill="#e8612c" ${OL}/><text x="0" y="-12" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="Barlow,sans-serif">HIK</text><rect x="-28" y="0" width="56" height="10" fill="#f2e1c0"/><circle cx="-22" cy="28" r="6" fill="#222"/><circle cx="22" cy="28" r="6" fill="#222"/></g>`;
  const flag = (x, P) => { const em = {padi: `<path d="M0 -6V6M0 -4l-4 -3M0 -1l-4 -3M0 2l-4 -3M0 -4l4 -3M0 -1l4 -3" stroke="${P.c[1]}" stroke-width="1.6" fill="none"/>`, ombak: `<path d="M-8 2q4 -6 8 0t8 0" stroke="${P.c[1]}" stroke-width="2.2" fill="none"/>`, pelangi: `<path d="M-8 4a8 8 0 0 1 16 0" stroke="${P.c[1]}" stroke-width="2.5" fill="none"/>`, bambu: `<path d="M-2 -7V7M3 -7V7M-2 -2H3M-2 3H3" stroke="${P.c[1]}" stroke-width="2" fill="none"/>`, mentari: `<circle r="4" fill="${P.c[1]}"/>`}[P.ic];
@@ -1429,17 +1896,241 @@ function vioLook(a) {
  if (a.tier >= 3) return {uni: '#1f1f1f', pants: '#2a2a2a', skin: '#c98d5e'};
  return {uni: pick(['#c0392b', '#2c7a4a', '#d68a1a', '#3a6ea5']), pants: '#2d2d33', skin: pick(['#e0a878', '#c98d5e'])};
 }
+/* ================= BANK DIALOG KONTEKSTUAL (v0.8) =================
+   Respons pelanggar, petugas, dan warga disesuaikan dengan jenis pelanggaran.
+   Semua nama fiktif. Bahasa campuran Indonesia–Jawa sehari-hari Solo. */
+const DGRP = {pkl: 'pkl', pklbandel: 'pkl', takjil: 'pkl', coffee: 'usaha', pengemis: 'jalanan', gelandangan: 'jalanan', sulak: 'jalanan', silver: 'jalanan', pengamen: 'jalanan', ri7: 'jalanan', sumbangan: 'sumbangan',
+ reklame: 'reklame', atribut: 'atribut', vandal: 'vandal', bangunan: 'bangunan', gazebo: 'bangunan', drainase: 'bangunan', rumija: 'rumija', rongsok: 'rumija', sampah: 'lingkungan', bakar: 'lingkungan', sungai: 'lingkungan',
+ hewan: 'hewan', kandang: 'hewan', ternak: 'hewan', jualhewan: 'hewan', hiburan: 'hiburan', bising: 'bising', mirasjual: 'miras', oplosan: 'miras', mabuk: 'mabuk', pelajar: 'pelajar', tawuran: 'pelajar', rokokpelajar: 'pelajar',
+ pangan: 'pangan', kos: 'kos', penginapan: 'kos', odgj: 'odgj', esk: 'esk', tukanggigi: 'kesehatan', parkir: 'parkir'};
+// penjelasan petugas yang spesifik per jenis pelanggaran
+const DEX = {
+ pkl: 'Trotoar ini hak pejalan kaki, Pak/Bu. Berjualan di fasilitas umum dilarang Pasal 34 ayat (1) huruf d Perda 5/2025.',
+ pklbandel: 'Bapak/Ibu sudah pernah kami tertibkan di titik ini. Kembali berjualan di trotoar melanggar Pasal 34 ayat (1) Perda 5/2025, dan sanksinya sekarang naik tahap.',
+ takjil: 'Kami tidak melarang berjualan takjil, tapi lapak tidak boleh sampai makan badan jalan. Penataannya mengikuti Pasal 34 Perda 5/2025.',
+ coffee: 'Meja, kursi, dan payung di trotoar/citywalk mengganggu pejalan kaki. Menaruh barang di ruang milik jalan dilarang Pasal 20 ayat (1) huruf b–c Perda 5/2025.',
+ pengemis: 'Mengemis di jalan dan fasilitas umum dilarang Pasal 22 ayat (1) Perda 5/2025. Kami ingin membantu lewat Dinas Sosial.',
+ gelandangan: 'Tidur dan tinggal di emperan atau bawah jembatan dilarang Pasal 20 ayat (1) huruf a. Kami ajak ke rumah singgah Dinas Sosial, nggih.',
+ sulak: 'Membersihkan kaca kendaraan di lampu merah lalu meminta uang termasuk yang dilarang Pasal 22 ayat (1). Itu juga membahayakan Mas sendiri.',
+ silver: 'Cat perak di badan berbahaya bagi kulit, dan meminta uang di persimpangan dilarang Pasal 22 ayat (1) Perda 5/2025.',
+ pengamen: 'Mengamen dan menjadi "pak ogah" di persimpangan dilarang Pasal 22 ayat (1). Lalu lintas jadi terganggu dan berbahaya.',
+ ri7: 'Kawasan ini bukan tempat meminta-minta. Pasal 22 ayat (1) melarang mengemis di jalan dan fasilitas umum. Kami data dulu, nggih.',
+ sumbangan: 'Meminta sumbangan di jalan tanpa izin dilarang Pasal 21 ayat (1). Izinnya dari Wali Kota atau pejabat berwenang. Ada surat izinnya?',
+ reklame: 'Spanduk/baliho di pohon dan fasilitas umum tanpa izin melanggar Pasal 29 ayat (1) huruf a. Izin reklame diurus lewat DPMPTSP.',
+ atribut: 'Atribut organisasi/partai di tiang PJU dan pohon tanpa izin melanggar Pasal 29 ayat (1) huruf a dan Pasal 18 ayat (1) huruf b. Siapa pun partainya, perlakuannya sama.',
+ vandal: 'Mencoret dan merusak fasilitas umum dilarang Pasal 18 ayat (1) huruf a–b. Fasilitas ini dibangun dari uang rakyat, Mas.',
+ bangunan: 'Mendirikan bangunan di trotoar atau sempadan sungai dilarang Pasal 26 huruf b. Sanksinya bertahap sampai pembongkaran (Pasal 28).',
+ gazebo: 'Gazebo/tenda permanen di ruang milik jalan perlu izin Wali Kota sesuai Pasal 26 huruf d. Tanpa izin harus dibongkar.',
+ drainase: 'Menutup saluran drainase dilarang Pasal 26 huruf f dan Pasal 35 ayat (1) huruf a. Akibatnya air meluap ke rumah tetangga.',
+ rumija: 'Menumpuk material dan barang di ruang milik jalan tanpa izin dilarang Pasal 20 ayat (1) huruf b.',
+ rongsok: 'Membiarkan kendaraan rusak/rongsokan di ruang milik jalan dilarang Pasal 20 ayat (1) huruf d. Jalan jadi sempit dan kumuh.',
+ sampah: 'Meletakkan sampah yang berbau di fasilitas umum dilarang Pasal 29 ayat (1) huruf b. Ada TPS dan jadwal angkut dari DLH.',
+ bakar: 'Asap pembakaran sampah mengganggu kesehatan warga. UU 18/2008 Pasal 29 ayat (1) huruf g melarang membakar sampah tidak sesuai persyaratan teknis.',
+ sungai: 'Membuang sampah ke sungai dilarang Pasal 35 ayat (1) huruf c. Kalau banjir, warga sendiri yang rugi.',
+ hewan: 'Melepas hewan peliharaan tanpa pengawasan dilarang Pasal 29 ayat (1) huruf d. Warga sudah beberapa kali mengeluh.',
+ kandang: 'Kandang ternak yang menimbulkan bau dan suara di permukiman dilarang Pasal 29 ayat (1) huruf e.',
+ ternak: 'Menggembalakan dan melepas ternak di jalur hijau atau taman dilarang Pasal 18 ayat (1) huruf e.',
+ jualhewan: 'Jual beli hewan di fasilitas umum yang mengganggu fungsinya dilarang Pasal 29 ayat (1) huruf c.',
+ hiburan: 'Menyelenggarakan hiburan/keramaian tanpa izin di tempat umum dilarang Pasal 32 ayat (2). Izin keramaian wajib ada.',
+ bising: 'Suara musik dan petasan yang melewati ambang batas dilarang Pasal 30 ayat (1). Tetangga juga butuh istirahat.',
+ mirasjual: 'Menjual minuman beralkohol di luar tempat berizin dilarang Pasal 25 ayat (1) huruf b. Dendanya Rp1–10 juta.',
+ oplosan: 'Membuat dan menjual minuman oplosan dilarang Pasal 25 ayat (1) huruf a. Oplosan sudah banyak memakan korban jiwa.',
+ mabuk: 'Mabuk dan mengganggu ketertiban umum dilarang Pasal 25 ayat (1) huruf c. Sanksinya pembinaan sampai pembubaran.',
+ pelajar: 'Pelajar berada di luar sekolah saat jam pelajaran tanpa izin dilarang Pasal 36 ayat (1) huruf h. Kami hubungi sekolahnya, nggih.',
+ tawuran: 'Tawuran dilarang Pasal 36 ayat (1) huruf c. Kalian bisa celaka dan masa depan kalian taruhannya.',
+ rokokpelajar: 'Merokok dengan seragam sekolah dilarang Pasal 36 ayat (1) huruf d. Rokoknya kami amankan, orang tua dan sekolah kami kabari.',
+ pangan: 'Menjual pangan tidak layak konsumsi dilarang Pasal 31 ayat (1) huruf a. Kami minta DKPP memeriksa sampelnya.',
+ kos: 'Penyelenggara kos wajib menjaga ketertiban penghuninya sesuai Pasal 39 ayat (1). Sanksinya dari teguran tertulis sampai pencabutan izin.',
+ penginapan: 'Penyelenggara penginapan dilarang membiarkan praktik yang melanggar Pasal 37 ayat (1). Sanksinya bisa sampai pencabutan izin.',
+ odgj: 'Kami dari Satpol PP. Bapak ini perlu pertolongan. Kami koordinasikan dengan Dinas Sosial dan Dinas Kesehatan, nggih.',
+ esk: 'Menawarkan jasa seks komersial di tempat umum dilarang Pasal 24 ayat (1) huruf c. Kami lakukan pembinaan bersama Dinas Sosial.',
+ tukanggigi: 'Praktik tukang gigi tanpa izin dilarang Pasal 41 ayat (1) huruf b. Ini menyangkut keselamatan pasien.'};
+// kalimat pelanggar per kelompok: [kooperatif, memelas, ngeyel, keras/membawa backing]
+const DV = {
+ pkl: [[['bingung', 'Oh, nggih Pak? Ngapunten, saya kira kalau pagi boleh.'], ['bingung', 'Lho, di sini nggak boleh to, Bu? Kemarin ramai yang jualan.']],
+  [['sedih', 'Lha saya cuma cari makan, Pak... anak saya tiga masih sekolah.'], ['sedih', 'Tolong, Pak, dagangan saya belum laku dari pagi. Modal saya utang.'], ['sedih', 'Kalau di dalam pasar sepi, Pak. Pembelinya lewat sini semua.']],
+  [['kesal', 'Yang di seberang juga jualan kok, Pak. Kenapa cuma saya?'], ['kesal', 'Lapak saya kan cuma makan sedikit trotoar, orang masih bisa lewat!'], ['kesal', 'Saya sudah bayar ke "keamanan", Pak. Kok masih ditertibkan?']],
+  [['marah', 'Saya anggota paguyuban, Pak. Sekali telepon teman-teman datang semua!'], ['marah', 'Silakan angkut saja, besok saya balik lagi! Wong cilik dikejar terus.']]],
+ usaha: [[['bingung', 'Oh, kami kira citywalk boleh dipakai asal rapi, Pak.'], ['bingung', 'Nggih, Bu, kami belum tahu aturannya. Owner-nya lagi di luar kota.']],
+  [['sedih', 'Pelanggan kami suka duduk di luar, Pak. Kalau masuk semua, sumpek.'], ['sedih', 'Usaha baru buka, Pak, cicilan masih banyak. Kasih kelonggaran, nggih.']],
+  [['kesal', 'Kafe sebelah juga taruh kursi di luar, kenapa kami saja yang ditegur?'], ['kesal', 'Kami bayar pajak restoran, Pak. Masa trotoar depan sendiri nggak boleh dipakai?']],
+  [['marah', 'Pemilik kafe ini kenal pejabat, Pak. Bapak yakin mau lanjut?'], ['marah', 'Saya viralkan saja, Satpol PP mempersulit UMKM!']]],
+ jalanan: [[['bingung', 'Nggih, Pak... saya nggak tahu harus ke mana lagi.'], ['takut', 'Jangan ditangkap, Pak. Saya ikut kata Bapak saja.']],
+  [['sedih', 'Saya belum makan dari kemarin, Pak...'], ['sedih', 'Anak saya sakit di rumah, saya cuma cari buat beli obat.'], ['sedih', 'Saya diusir dari kontrakan, Pak. Nggak punya siapa-siapa di Solo.']],
+  [['kesal', 'Saya nggak maksa orang ngasih kok, Pak. Kenapa diusir?'], ['kesal', 'Kemarin sudah dibawa ke Dinsos, terus dilepas lagi. Percuma, Pak.']],
+  [['marah', 'Ada yang ngatur kami di sini, Pak. Bapak berani sama dia?'], ['marah', 'Jangan sentuh saya! Ini jalan umum, semua boleh di sini!']]],
+ sumbangan: [[['bingung', 'Oh, harus ada izin to, Pak? Ini buat pembangunan musala kampung.'], ['bingung', 'Panitia nggak bilang perlu izin, Pak.']],
+  [['sedih', 'Pembangunannya mangkrak, Pak, dana kurang banyak.'], ['sedih', 'Kami cuma mau bantu korban kebakaran di kampung, Pak.']],
+  [['kesal', 'Di jalan lain juga ada yang minta sumbangan, Pak. Kok kami yang ditegur?'], ['kesal', 'Masa niat baik dilarang, Pak?']],
+  [['marah', 'Ini untuk umat, Pak! Bapak mau menghalangi?'], ['marah', 'Saya laporkan ke tokoh di sini, Bapak menghalangi amal!']]],
+ reklame: [[['bingung', 'Waduh, izinnya masih diproses di DPMPTSP, Pak. Saya cuma tukang pasang.'], ['bingung', 'Nggih, Pak. Saya kira di tiang ini boleh.']],
+  [['sedih', 'Saya cuma disuruh pasang, Pak. Kalau dicopot, saya nggak dibayar.'], ['sedih', 'Acaranya besok, Pak. Kalau spanduk dicopot, nggak ada yang datang.']],
+  [['kesal', 'Spanduk lain juga dipasang di sini kok, Pak. Kenapa punya kami saja?'], ['kesal', 'Baru dipasang tadi pagi, sudah mau dicopot. Rugi cetaknya, Pak!']],
+  [['marah', 'Bos saya orang penting, Pak. Silakan saja copot kalau berani.'], ['marah', 'Saya nggak tanggung jawab kalau bos saya marah ke kantor Bapak!']]],
+ atribut: [[['bingung', 'Saya cuma relawan, Pak. Disuruh pasang di sepanjang jalan ini.'], ['bingung', 'Oh, harus izin juga to, Pak? Kami kira masa sosialisasi bebas.']],
+  [['sedih', 'Bendera ini dibeli pakai iuran anggota, Pak. Tolong jangan dibuang.'], ['sedih', 'Nanti saya dimarahi koordinator, Pak...']],
+  [['kesal', 'Partai lain juga pasang, Pak! Kenapa punya kami duluan?'], ['kesal', 'Bapak ini netral nggak sih?']],
+  [['marah', 'Ini perintah DPC, Pak. Bapak berurusan dengan partai kami!'], ['marah', 'Saya catat nama Bapak. Nanti kita lihat siapa yang menang.']]],
+ vandal: [[['takut', 'Ampun, Pak... cuma iseng, nanti saya hapus.'], ['bingung', 'Ini mural, Pak, bukan coretan. Kan bikin kota lebih berwarna?']],
+  [['sedih', 'Kami nggak punya tempat buat berkarya, Pak.'], ['sedih', 'Jangan bilang orang tua saya, nggih, Pak.']],
+  [['kesal', 'Tembok ini sudah kusam, Pak. Malah bagus kan kami warnai?'], ['kesal', 'Itu bukan kami yang ngerusak, Pak. Kami cuma nulis nama.']],
+  [['marah', 'Ini wilayah geng kami, Pak. Bapak jangan ikut campur.'], ['marah', 'Mau ditangkap? Silakan, besok tembok sebelahnya kami coret lagi!']]],
+ bangunan: [[['bingung', 'Saya kira kalau tanahnya kosong boleh dipakai, Pak.'], ['bingung', 'Nggih, Pak. Saya nggak tahu ini sempadan sungai.']],
+  [['sedih', 'Ini satu-satunya tempat tinggal kami, Pak. Mau pindah ke mana?'], ['sedih', 'Sudah dua puluh tahun keluarga saya di sini, Pak.']],
+  [['kesal', 'Saya sudah bayar ke orang yang ngaku pemilik, Pak!'], ['kesal', 'Kok baru sekarang ditertibkan? Dulu dibiarkan saja.']],
+  [['marah', 'Silakan bongkar, saya tidur di depan alat berat!'], ['marah', 'Bangunan ini dijaga orang kampung sini, Pak. Hati-hati.']]],
+ rumija: [[['bingung', 'Materialnya cuma sementara, Pak. Lusa sudah dipakai buat cor.'], ['bingung', 'Oh, nggih, nanti saya geser ke halaman.']],
+  [['sedih', 'Halaman saya sempit, Pak. Mau taruh di mana lagi?'], ['sedih', 'Tukangnya belum datang, Pak. Saya sendirian nggak kuat mindah.']],
+  [['kesal', 'Rumah sebelah juga taruh barang di jalan, Pak!'], ['kesal', 'Ini depan rumah saya sendiri, Pak, masa nggak boleh?']],
+  [['marah', 'Silakan angkut kalau berani, saya tuntut ganti rugi!'], ['marah', 'Saya ini orang lama di sini, Pak. Semua kenal saya.']]],
+ lingkungan: [[['bingung', 'Nggih, Pak. TPS-nya jauh, jadi saya taruh sini dulu.'], ['bingung', 'Saya nggak tahu kalau dilarang, Pak. Dari dulu begini.']],
+  [['sedih', 'Truk sampahnya jarang lewat, Pak. Sampah numpuk di rumah bau.'], ['sedih', 'Saya nggak mampu bayar iuran sampah, Pak.']],
+  [['kesal', 'Semua orang di sini juga begitu, Pak. Kok saya saja?'], ['kesal', 'Kalau dibakar kan cepat habis, Pak. Apa salahnya?']],
+  [['marah', 'Urusin dulu truk sampahnya, baru tegur warga!'], ['marah', 'Halah, Satpol PP kurang kerjaan ngurusin sampah!']]],
+ hewan: [[['bingung', 'Ngapunten, Pak, kambing saya lepas dari kandang.'], ['bingung', 'Nggih, Pak, nanti saya ikat. Saya nggak tahu dia keluar.']],
+  [['sedih', 'Ternak ini tabungan keluarga, Pak. Kalau disita, habis kami.'], ['sedih', 'Saya sudah tua, Pak, nggak kuat jaga terus.']],
+  [['kesal', 'Kucing liar itu bukan punya saya, Pak! Saya cuma kasih makan.'], ['kesal', 'Dari zaman bapak saya sudah ada kandang di sini!']],
+  [['marah', 'Yang lapor itu tetangga yang iri, Pak. Nggak usah diurus!'], ['marah', 'Silakan ambil kalau berani, saya laporkan pencurian!']]],
+ hiburan: [[['bingung', 'Izinnya sudah diurus, Pak, tapi suratnya belum jadi.'], ['bingung', 'Cuma acara komunitas kecil, Pak. Perlu izin juga to?']],
+  [['sedih', 'Band-nya sudah dibayar, Pak. Kalau dibubarkan kami rugi besar.'], ['sedih', 'Ini buat penggalangan dana, Pak.']],
+  [['kesal', 'Acara di gedung sebelah juga ramai, kok nggak ditegur?'], ['kesal', 'Masa anak muda dilarang berkreasi, Pak?']],
+  [['marah', 'Yang punya tempat ini dekat dengan aparat, Pak. Hati-hati.'], ['marah', 'Bubarin saja kalau berani, massa saya banyak!']]],
+ bising: [[['bingung', 'Waduh, nggih Pak, saya kecilkan. Lagi hajatan nikahan anak.'], ['bingung', 'Petasannya cuma sedikit, Pak, buat tradisi.']],
+  [['sedih', 'Hajatan sekali seumur hidup, Pak. Masa nggak boleh meriah?'], ['sedih', 'Soundsystem-nya sewaan, Pak, sudah dibayar sampai malam.']],
+  [['kesal', 'Tetangga yang lapor itu memang nggak suka sama saya, Pak!'], ['kesal', 'Tahun lalu juga begini, nggak ada yang protes.']],
+  [['marah', 'Ini kampung kami, Pak. Orang luar nggak usah ngatur!'], ['marah', 'Silakan matikan sendiri kalau berani!']]],
+ miras: [[['bingung', 'Saya cuma jual titipan orang, Pak. Nggak tahu kalau perlu izin.'], ['bingung', 'Nggih, Pak, saya tutup sekarang.']],
+  [['sedih', 'Warung saya sepi, Pak. Kalau nggak jual ini nggak ada pemasukan.'], ['sedih', 'Saya janda, Pak. Anak-anak butuh makan.']],
+  [['kesal', 'Di kafe besar dijual bebas, kok warung kecil yang dirazia?'], ['kesal', 'Pembelinya orang dewasa semua, Pak!']],
+  [['marah', 'Ada yang "jaga" warung ini, Pak. Bapak yakin?'], ['marah', 'Razia terus! Saya sudah setor ke oknum, Pak!']]],
+ mabuk: [[['bingung', 'Hehe... maaf Pak... cuma ulang tahun teman...'], ['bingung', 'Iya Pak... kami pulang, kami pulang...']],
+  [['sedih', 'Saya lagi stres, Pak... baru di-PHK...'], ['sedih', 'Jangan bilang ibu saya, Pak...']],
+  [['kesal', 'Kami nggak ganggu siapa-siapa kok, Pak!'], ['kesal', 'Ini tempat umum, Pak, bebas dong!']],
+  [['marah', 'Mau apa, Pak?! Berani sama kami?!'], ['marah', 'Saya kenal orang Polresta, Pak!']]],
+ pelajar: [[['takut', 'Ampun, Pak... gurunya rapat, jadi jam kosong.'], ['bingung', 'Kami sudah izin pulang, Pak. Suratnya ketinggalan.']],
+  [['sedih', 'Jangan dilaporkan ke orang tua, Pak... nanti saya dimarahi.'], ['sedih', 'Saya di sekolah di-bully, Pak, makanya keluar.']],
+  [['kesal', 'Teman-teman juga keluar kok, Pak!'], ['kesal', 'Cuma sebentar, Pak, nggak ganggu siapa-siapa.']],
+  [['marah', 'Kakak saya anggota geng, Pak. Lepasin kami!'], ['marah', 'Sekolah sebelah yang mulai, Pak! Kami cuma membela diri!']]],
+ pangan: [[['bingung', 'Daging ini baru datang tadi subuh, Pak. Saya kira masih bagus.'], ['bingung', 'Saya cuma kulakan dari pemasok, Pak, nggak tahu asalnya.']],
+  [['sedih', 'Kalau dagangan disita, modal saya habis, Pak.'], ['sedih', 'Harganya murah, Pak, buat orang kecil juga.']],
+  [['kesal', 'Pedagang lain juga jual begini, Pak!'], ['kesal', 'Belum ada yang sakit kok, Pak.']],
+  [['marah', 'Pemasok saya orang kuat, Pak. Urusannya panjang nanti.'], ['marah', 'Silakan sita, saya jual lagi di tempat lain!']]],
+ kos: [[['bingung', 'Penghuni kos saya sudah dewasa semua, Pak. Saya nggak tahu tiap kamar.'], ['bingung', 'Nggih, Pak, nanti aturan kos saya perketat.']],
+  [['sedih', 'Kalau kos ditutup, cicilan bangunan saya gimana, Pak?'], ['sedih', 'Penghuni kos saya kebanyakan mahasiswa baik-baik, Pak.']],
+  [['kesal', 'Itu urusan pribadi penghuni, Pak, bukan urusan saya!'], ['kesal', 'Kos lain lebih parah, Pak, kenapa kos saya?']],
+  [['marah', 'Saya punya kenalan di DPRD, Pak. Kos saya jangan diganggu.'], ['marah', 'Silakan segel, saya gugat ke pengadilan!']]],
+ esk: [[['takut', 'Saya cuma duduk-duduk, Pak...'], ['bingung', 'Saya ikut Bapak saja, jangan difoto, nggih.']],
+  [['sedih', 'Saya terpaksa, Pak... utang saya banyak.'], ['sedih', 'Anak saya di kampung butuh biaya sekolah, Pak...']],
+  [['kesal', 'Kenapa cuma kami yang dirazia, Pak? Yang cari juga banyak!'], ['kesal', 'Saya nggak ganggu siapa-siapa, Pak.']],
+  [['marah', 'Ada yang ngurus kami di sini, Pak. Bapak bakal berurusan sama dia!'], ['marah', 'Lepasin! Saya punya hak!']]],
+ kesehatan: [[['bingung', 'Saya sudah praktik dua puluh tahun, Pak. Izin apa lagi?'], ['bingung', 'Nggih, Pak, saya mau urus izinnya.']],
+  [['sedih', 'Pasien saya orang nggak mampu semua, Pak. Mereka nggak kuat ke dokter.'], ['sedih', 'Ini satu-satunya keahlian saya, Pak.']],
+  [['kesal', 'Belum pernah ada pasien yang komplain kok, Pak!'], ['kesal', 'Dokter gigi mahal, Pak. Saya bantu orang kecil.']],
+  [['marah', 'Silakan tutup, pasien saya yang akan protes ke Balaikota!'], ['marah', 'Saya kenal orang dinas, Pak.']]],
+ parkir: [[['bingung', 'Saya cuma bantu nyeberangin motor, Pak.'], ['bingung', 'Nggih, Pak, saya kira di sini boleh parkir.']],
+  [['sedih', 'Saya cuma jukir, Pak, setoran saya belum cukup.'], ['sedih', 'Ini satu-satunya kerjaan saya, Pak.']],
+  [['kesal', 'Saya punya karcis, Pak! Resmi!'], ['kesal', 'Yang lain juga parkir di sini!']],
+  [['marah', 'Lahan parkir ini ada yang pegang, Pak!'], ['marah', 'Bapak bukan Dishub, nggak usah ngatur parkir!']]],
+ odgj: [[['bingung', '(Bapak itu menatap kosong, bergumam tidak jelas)...'], ['bingung', '(bergumam) ...pulang... mau pulang...']],
+  [['sedih', '(menangis pelan) ...ibu... ibu di mana...'], ['sedih', '(duduk memeluk lutut, tidak menjawab)...']],
+  [['kesal', '(berteriak tidak jelas, lalu diam lagi)...'], ['kesal', 'Pergi! Pergi! Jangan dekat-dekat!']],
+  [['marah', '(melempar botol plastik ke arah petugas)...'], ['marah', '(berteriak-teriak dan menolak didekati)...']]]};
+// tanggapan petugas: empati, solusi, tegas, kasar (per kelompok, kalimat solusi spesifik)
+const DSOL = {
+ pkl: 'Kami bantu daftarkan Bapak/Ibu ke lokasi berjualan resmi Dinas Perdagangan, misalnya shelter PKL atau pasar terdekat.',
+ usaha: 'Silakan ajukan izin pemanfaatan ruang ke DPMPTSP. Sementara, meja dan kursi ditata di dalam batas bangunan.',
+ jalanan: 'Kami antar ke rumah singgah Dinas Sosial. Di sana ada makan, pemeriksaan kesehatan, dan pelatihan kerja.',
+ sumbangan: 'Ajukan izin pengumpulan sumbangan lewat kelurahan dan Pemkot. Kami bantu arahkan prosedurnya.',
+ reklame: 'Izin reklame bisa diurus di DPMPTSP. Setelah izinnya terbit, silakan pasang di titik reklame resmi.',
+ atribut: 'Silakan koordinasi dengan Kesbangpol dan pasang atribut di titik yang diizinkan.',
+ vandal: 'Kalau mau berkarya, Pemkot punya tembok mural resmi lewat komunitas seni. Kami bisa hubungkan.',
+ bangunan: 'Kami fasilitasi pertemuan dengan kelurahan dan DPUPR untuk mencari solusi lokasi yang sah.',
+ rumija: 'Material bisa ditaruh sementara dengan izin RT dan diberi tanda aman, maksimal sampai besok.',
+ lingkungan: 'Kami minta DLH dan kelurahan mengatur jadwal angkut sampah di wilayah ini, dan kita aktifkan bank sampah.',
+ hewan: 'Mohon kandang dipindah ke lokasi yang tidak mengganggu, atau titip ke kelompok ternak. DKPP bisa membantu.',
+ hiburan: 'Urus izin keramaian dulu, nggih. Acara bisa dilanjutkan setelah izinnya terbit.',
+ bising: 'Silakan dilanjutkan dengan volume wajar sampai pukul 22.00, dan petasan tidak dinyalakan.',
+ miras: 'Kalau mau berdagang, kami bantu arahkan ke usaha lain lewat Dinas Perdagangan dan pelatihan UMKM.',
+ mabuk: 'Kami antar pulang dan hubungi keluarga. Kalau butuh bantuan soal kecanduan, ada layanan konseling.',
+ pelajar: 'Kami antar kembali ke sekolah dan bicara baik-baik dengan guru BK.',
+ pangan: 'Kami minta DKPP membina Bapak/Ibu supaya dapat pemasok yang aman dan berizin.',
+ kos: 'Mohon pasang aturan tertulis untuk penghuni dan lapor RT tiap ada penghuni baru.',
+ esk: 'Kami bawa ke Dinas Sosial untuk pembinaan dan pelatihan keterampilan. Ada jalan lain, Mbak.',
+ kesehatan: 'Silakan daftar izin ke Dinas Kesehatan. Sementara praktik dihentikan dulu demi keselamatan pasien.',
+ parkir: 'Urusan parkir kewenangan Dishub. Kami koordinasikan supaya juru parkir resmi yang mengelola.',
+ odgj: 'Kami hubungi Dinas Sosial dan puskesmas supaya Bapak ini dirawat dan keluarganya dicari.'};
+const DEMP = {
+ def: 'Kami paham kesulitan Bapak/Ibu. Kami tidak datang untuk menyusahkan, tapi aturan ini melindungi semua warga.',
+ jalanan: 'Kami paham hidup sedang berat. Kami datang justru mau membantu, bukan menghukum.',
+ pelajar: 'Kami juga pernah sekolah, Dik. Kami cuma ingin kalian aman dan nggak rugi sendiri.',
+ odgj: 'Tenang, Pak... kami teman. Kami cuma mau bantu Bapak, nggih.',
+ esk: 'Kami tidak akan mempermalukan Mbak. Kami ingin Mbak aman dan punya pilihan lain.'};
+const DTEG = 'Aturannya jelas di Perda 5/2025 dan berlaku untuk semua. Mohon dipatuhi sekarang, nggih.';
+const DKAS = ['Nggak usah banyak alasan! Mau diangkut paksa?', 'Sudah, diam! Ikut aturan atau kami bawa!'];
+// tanggapan pelanggar setelah pendekatan berhasil (per kelompok)
+const DOK = {
+ pkl: [['terima', 'Nggih, Pak. Saya kemasi sekarang. Tolong didaftarkan ke shelter, nggih.'], ['menurut', 'Ya sudah, saya pindah ke dalam pasar. Tapi tolong yang lain juga ditertibkan.']],
+ usaha: [['menurut', 'Baik, Pak. Meja kursi kami masukkan, besok kami urus izinnya.'], ['terima', 'Terima kasih sudah dijelaskan baik-baik, Bu. Kami tata ulang.']],
+ jalanan: [['terima', 'Matur nuwun, Pak... saya mau ikut ke Dinsos.'], ['menurut', 'Nggih, Pak... asal saya nggak dipenjara.']],
+ sumbangan: [['menurut', 'Nggih, Pak, kami hentikan dulu dan urus izinnya.'], ['terima', 'Terima kasih diarahkan, Pak. Kami kira cukup izin RT.']],
+ reklame: [['menurut', 'Ya sudah, Pak, saya copot sendiri saja biar nggak rusak.'], ['terima', 'Nggih, saya sampaikan ke bos supaya urus izin dulu.']],
+ atribut: [['menurut', 'Baik, Pak. Kami turunkan sendiri, nanti dipasang di titik yang boleh.'], ['menurut', 'Asal partai lain juga diperlakukan sama, Pak.']],
+ vandal: [['takut', 'Nggih, Pak, kami cat ulang temboknya. Jangan bilang orang tua.'], ['terima', 'Wah, ada tembok mural resmi? Mau, Pak!']],
+ bangunan: [['menurut', 'Ya sudah, Pak. Kami bongkar sendiri pelan-pelan, minta waktu seminggu.'], ['sedih', 'Nggih, Pak... tolong dibantu cari tempat pengganti.']],
+ rumija: [['menurut', 'Nggih, Pak, hari ini juga saya pindah ke halaman.'], ['terima', 'Terima kasih diingatkan, Pak. Saya kasih tanda biar aman.']],
+ lingkungan: [['menurut', 'Nggih, Pak, saya bersihkan dan buang ke TPS.'], ['terima', 'Kalau ada jadwal truk yang jelas, saya ikut aturan, Pak.']],
+ hewan: [['menurut', 'Nggih, Pak, ternak saya kandangkan sekarang.'], ['terima', 'Terima kasih, Pak. Nanti saya pindah kandangnya ke belakang.']],
+ hiburan: [['menurut', 'Baik, Pak, kami hentikan dan urus izinnya.'], ['menurut', 'Ya sudah, kami bubar. Bulan depan kami ajukan izin dulu.']],
+ bising: [['menurut', 'Nggih, Pak, volumenya saya kecilkan dan petasan disimpan.'], ['terima', 'Ngapunten, Pak, kebablasan. Saya minta maaf ke tetangga.']],
+ miras: [['menurut', 'Nggih, Pak... saya serahkan semua botolnya.'], ['sedih', 'Ya sudah, Pak. Tolong bantu saya cari usaha lain.']],
+ mabuk: [['menurut', 'Iya Pak... kami pulang sekarang... maaf...'], ['terima', 'Makasih, Pak, sudah nggak dibentak...']],
+ pelajar: [['takut', 'Nggih, Pak, kami balik ke sekolah.'], ['terima', 'Makasih, Pak, nggak dimarahi di depan orang banyak.']],
+ pangan: [['menurut', 'Nggih, Pak, saya tarik dagangannya. Silakan dicek.'], ['terima', 'Terima kasih, Pak. Saya cari pemasok lain yang resmi.']],
+ kos: [['menurut', 'Baik, Pak, aturan kos saya tulis dan saya tempel.'], ['terima', 'Terima kasih diingatkan, Pak. Saya lapor RT tiap ada penghuni baru.']],
+ esk: [['terima', 'Matur nuwun, Pak... saya mau ikut pembinaan.'], ['menurut', 'Nggih, Pak... asal nggak difoto.']],
+ kesehatan: [['menurut', 'Nggih, Pak, saya urus izinnya ke Dinkes.'], ['terima', 'Terima kasih, Pak. Saya tutup dulu sementara.']],
+ parkir: [['menurut', 'Nggih, Pak, saya ikut aturan Dishub.'], ['menurut', 'Ya sudah, saya pindah.']],
+ odgj: [['menurut', '(Bapak itu mulai tenang dan mau digandeng)...'], ['terima', '(mengangguk pelan, lalu mengikuti petugas)...']]};
+// komentar warga sekitar setelah penanganan baik
+const DWRG = {
+ pkl: ['Matur nuwun, Pak! Trotoarnya bisa dipakai jalan lagi.', 'Akhirnya ditertibkan. Tapi tolong dibantu tempat jualannya juga, Pak.'],
+ usaha: ['Nah, citywalk jadi enak buat jalan kaki lagi.', 'Kafenya tetap ramai kok walau kursinya di dalam.'],
+ jalanan: ['Syukurlah ditangani baik-baik. Semoga dibantu Dinsos.', 'Kasihan juga ya. Semoga ada jalan keluarnya.'],
+ sumbangan: ['Bagus, Pak, biar jelas uangnya ke mana.', 'Saya sering lewat sini, memang bikin macet.'],
+ reklame: ['Kotanya jadi lebih rapi, Pak. Pohon kasihan dipaku-paku.', 'Mantap, nggak pandang bulu.'],
+ atribut: ['Bagus, Pak, semua partai diperlakukan sama.', 'Tiang listrik jadi bersih lagi.'],
+ vandal: ['Semoga temboknya cepat bersih lagi, Pak.', 'Anak-anak itu sebenarnya berbakat, asal di tempat yang benar.'],
+ bangunan: ['Semoga ada solusi buat warganya juga, Pak.', 'Sungai jadi nggak menyempit lagi.'],
+ rumija: ['Jalan kampung jadi lega lagi, Pak.', 'Tadi motor saya hampir jatuh kena pasir.'],
+ lingkungan: ['Alhamdulillah, nggak bau lagi, Pak.', 'Tolong truk sampahnya juga diatur, Pak.'],
+ hewan: ['Akhirnya, tanaman saya nggak dimakan kambing lagi.', 'Terima kasih, Pak. Bau kandangnya sudah nggak tahan.'],
+ hiburan: ['Lega, Pak, anak saya bisa tidur.', 'Acaranya boleh, asal ada izin dan tertib.'],
+ bising: ['Matur nuwun, Pak, simbah saya lagi sakit.', 'Hajatan boleh, tapi jangan sampai subuh, Pak.'],
+ miras: ['Syukurlah, anak-anak muda sini sering mabuk gara-gara warung itu.', 'Terima kasih, Pak, kampung jadi lebih aman.'],
+ mabuk: ['Terima kasih, Pak. Tadi saya takut lewat sini.', 'Untung cepat datang, Pak.'],
+ pelajar: ['Bagus, Pak, diantar ke sekolah, jangan dimarahi.', 'Anak-anak sekarang memang perlu diawasi.'],
+ pangan: ['Wah, bahaya kalau sampai dimakan anak-anak.', 'Terima kasih, Pak, saya jadi lebih hati-hati belanja.'],
+ kos: ['Kampung jadi lebih tenang, Pak.', 'Bagus, Pak, pemilik kos harus tanggung jawab.'],
+ esk: ['Semoga mbaknya dapat kerja yang lebih baik.', 'Terima kasih, Pak, ditangani dengan sopan.'],
+ kesehatan: ['Bahaya kalau sampai infeksi, Pak.', 'Semoga beliau cepat urus izinnya.'],
+ parkir: ['Jalannya lancar lagi, Pak.', 'Parkir liar memang bikin macet.'],
+ odgj: ['Kasihan, semoga keluarganya ketemu.', 'Terima kasih, Pak, sudah ditangani dengan sabar.']};
+const dg = a => DGRP[a.type] || 'pkl';
+const DOKN = [['marah', 'Saya ini anggota aparat, Pak. Sesama penegak hukum jangan saling repot, lah.'], ['marah', 'Saya kenal Kepala Dinas, Pak. Sekali telepon, Bapak bisa dimutasi.'], ['kesal', 'Kakak ipar saya pejabat di Balaikota. Mau saya telepon sekarang?'], ['marah', 'Saya akrab sama Kapolsek sini. Bapak yakin mau lanjut?'], ['kesal', 'Ini lahan dijaga oknum, Pak. Saya sudah setor tiap bulan.'], ['marah', 'Anggota dewan itu teman ngopi saya. Hati-hati, Pak.']];
+const dvLine = a => { if (a.tier === 6) return pick(DOKN); const b = a.tier <= 0 ? 0 : a.tier === 1 ? (Math.random() < .5 ? 0 : 1) : a.tier === 2 ? 2 : 3; const L = (DV[dg(a)] || DV.pkl)[b]; return pick(L); };
+
 const EMO = {
  marah: {c: '#e8403a', t: '#!', d: 'Marah'}, kesal: {c: '#ff8a3c', t: '~', d: 'Kesal'}, sedih: {c: '#4f9dff', t: '…', d: 'Sedih'}, takut: {c: '#9b59b6', t: '!!', d: 'Takut'},
  bingung: {c: '#ffcc00', t: '?', d: 'Bingung'}, menurut: {c: '#3ec46d', t: '✓', d: 'Menurut'}, terima: {c: '#ff6fa8', t: '♥', d: 'Berterima kasih'}, apresiasi: {c: '#ffb000', t: '★', d: 'Mengapresiasi'}, peduli: {c: '#ff6fa8', t: '♥', d: 'Peduli'}};
 const VLINE = [
- [['bingung', 'Oh, nggih Pak? Ngapunten, saya belum tahu aturannya.'], ['bingung', 'Lho, di sini nggak boleh to, Pak? Saya kira boleh.']],
+  [['bingung', 'Oh, nggih Pak? Ngapunten, saya belum tahu aturannya.'], ['bingung', 'Lho, di sini nggak boleh to, Pak? Saya kira boleh.']],
  [['sedih', 'Lha saya cuma cari makan, Pak... anak saya tiga masih sekolah.'], ['sedih', 'Pak, tolong... dagangan saya belum laku dari pagi.']],
  [['kesal', 'Kemarin juga di sini nggak apa-apa kok! Kenapa cuma saya yang ditegur?'], ['kesal', 'Yang lain juga jualan di sini, Pak. Kok saya terus?']],
  [['marah', 'Saya ini anggota organisasi, Pak. Jangan main-main sama kami!'], ['marah', 'Teman-teman saya banyak. Sekali telepon semua datang ke sini!']],
  [['marah', 'Saya kenal orang dewan, Pak. Nanti saya laporkan Bapak!'], ['marah', 'Bapak tahu saya ini siapa? Saya kader partai!']],
  [['marah', 'Sudah berkali-kali ditegur, saya tetap di sini! Mau apa?!'], ['marah', 'Silakan angkut saja, besok saya balik lagi!']]];
 function fieldModal(a, op) {
+ if (AT[a.type].nw) return nonwewArrive(a, op);
  const T = AT[a.type], L = T.L, rec = recIdx(a), g = S.regu.find(x => x.id === op.regu[0]), sc = topScene(a);
  const hasVio = T.g !== 'linmas' && T.g !== 'pam' && a.tier >= 0;
  const vl = vioLook(a);
@@ -1483,19 +2174,40 @@ function fieldModal(a, op) {
  const danru = `Danru ${g.danru}`, vName = a.who || 'Pelanggar';
  (async () => {
   await say('nar', 'Lokasi kejadian', sceneText(a));
+  // kedatangan: kendaraan masuk dengan sirine, petugas turun satu per satu
+  { const pc = svgEl.querySelector('#pcar0'); const m0 = pc ? /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(pc.getAttribute('transform')) : null; const cx = m0 ? +m0[1] : 60, cy = m0 ? +m0[2] : 360;
+   const isMotor = op.veh.length && op.veh.every(v => (S.arm.find(x => x.id === v) || {}).t === 'trail');
+   if (pc) pc.style.opacity = 0;
+   offEls.forEach(el => { el.style.opacity = 0; el.setAttribute('transform', el.getAttribute('transform').replace(/translate\([^)]*\)/, `translate(${cx + 70} ${cy - 10})`)); });
+   fx(isMotor ? `<g id="arr" transform="translate(-200 ${cy})">${[0, 1, 2].map(i => `<g transform="translate(${-i * 46} ${i % 2 ? 22 : 0})"><rect x="0" y="0" width="40" height="10" rx="5" fill="#f26a1b" stroke="#fff"/><circle cx="6" cy="12" r="6" fill="#111"/><circle cx="34" cy="12" r="6" fill="#111"/><circle cx="20" cy="-6" r="7" fill="#0b6b3a"/><circle cx="21" cy="-9" r="5" fill="#ffcc00"/></g>`).join('')}</g>` : `<g id="arr" transform="translate(-220 ${cy})" filter="url(#ds)"><rect width="150" height="64" rx="12" fill="#f2f2f2" stroke="#3a2614" stroke-width="1.5"/><rect y="28" width="150" height="10" fill="#0d0d8c"/><rect x="100" y="8" width="40" height="48" rx="6" fill="#9fc3e6"/><text x="48" y="22" font-size="11" font-weight="800" fill="#0d0d8c" font-family="Barlow,sans-serif">SATPOL PP</text><rect x="56" y="-7" width="14" height="8" fill="#ff2a2a" class="blinkA"/><rect x="72" y="-7" width="14" height="8" fill="#2a5bff" class="blinkB"/><circle cx="30" cy="66" r="10" fill="#111"/><circle cx="120" cy="66" r="10" fill="#111"/></g>`);
+   SND.play('siren'); await moveTo(svgEl.querySelector('#arr'), cx, cy, 1400);
+   for (const el of offEls) { el.style.transition = 'opacity .25s'; el.style.opacity = 1; SND.play('blip'); await wait(220); }
+  }
   // petugas berjalan menuju lokasi
   await Promise.all(offEls.map((el, i) => moveTo(el, (hasVio ? SPOT.x - 110 : 560) - i * 34, 236 + (i % 2) * 34 + (i > 1 ? 20 : 0), 1700 + i * 120)));
   let ap, approachOK = true, harshAp = false;
   if (hasVio) {
    const k = TIER[a.tier].k;
-   await say('danru', danru, T.soc ? 'Nuwun sewu, Bapak/Ibu. Kami dari Satpol PP Kota Surakarta. Boleh kami bicara sebentar?' : `Nuwun sewu, kami dari Satpol PP Kota Surakarta. Kegiatan ini melanggar ${T.ps} Perda 5/2025.`);
-   { const [em, ln] = pick(VLINE[a.tier]); emo('vio', em); await say('vio', vName, ln); }
+   await say('danru', danru, `${pick(['Nuwun sewu', 'Selamat ' + (hour() < 11 ? 'pagi' : hour() < 15 ? 'siang' : hour() < 18 ? 'sore' : 'malam'), 'Permisi'])}, Bapak/Ibu. Kami dari Satpol PP Kota Surakarta. ${DEX[a.type] || `Kegiatan ini melanggar ${T.ps} Perda 5/2025.`}`);
+   { const [em, ln] = dvLine(a); emo('vio', em); await say('vio', vName, ln); }
    ap = await choose('danru', danru, `Profil pelanggar: <b style="color:${TIER[a.tier].col}">${TIER[a.tier].n}</b>. Pilih pendekatan:`, APPR, BEST(k));
    const best = BEST(k), e = ap === 2 && !op.stk.some(x => x === 'polresta' || x === 'kodim') ? 3 : ap;
    approachOK = e === best; harshAp = e > best;
-   if (e === best) { emo('vio', k >= 3 ? 'menurut' : 'terima'); await say('vio', vName, k >= 3 ? pick(['Hmm... ya sudah, kalau Pak Lurah juga bilang begitu, saya ikut aturan.', 'Baiklah, Pak. Saya hormati aturannya, asal semua diperlakukan sama.']) : k === 2 ? 'Ya sudah, Pak... saya ngerti. Tapi tolong yang lain juga ditertibkan.' : pick(['Nggih, Pak. Matur nuwun sudah dijelaskan baik-baik.', 'Oh begitu... nggih, saya paham sekarang, Pak.'])); }
+   if (e === best) { const [em2, l2] = k >= 3 ? ['menurut', pick(['Hmm... ya sudah, kalau Pak Lurah juga bilang begitu, saya ikut aturan.', 'Baiklah, Pak. Saya hormati aturannya, asal semua diperlakukan sama.', 'Ya sudah, karena ada Pak Polisi juga, saya nurut.'])] : pick(DOK[dg(a)] || DOK.pkl); emo('vio', em2); await say('vio', vName, l2); }
    else if (e < best) { emo('vio', 'kesal'); await say('vio', vName, pick(['Halah, cuma ngomong saja to? Saya nggak mau pindah!', 'Sudah, Pak, nanti saja. Saya sibuk.'])); }
-   else { emo('vio', 'marah'); emo('wrg', 'takut'); await say('vio', vName, pick(['Lho, kok kasar begitu, Pak?! Saya rekam ini, biar viral!', 'Jangan dorong-dorong, Pak! Saya juga manusia!'])); }
+   else { emo('vio', 'marah'); emo('wrg', 'takut'); await say('vio', vName, pick(['Lho, kok kasar begitu, Pak?! Saya rekam ini, biar viral!', 'Jangan dorong-dorong, Pak! Saya juga manusia!', 'Wani piro, Pak?! Main kasar sama rakyat kecil!'])); }
+   // keputusan tambahan: cara menanggapi keluhan pelanggar
+   {
+    const G = dg(a), emp = DEMP[G] || DEMP.def, sol = DSOL[G] || DSOL.pkl;
+    const opts = [['emp', `Empati: "${emp}"`], ['sol', `Tawarkan solusi: "${sol}"`], ['teg', `Tegas: "${DTEG}"`], ['kas', `Kasar: "${pick(DKAS)}"`]];
+    const bestR = a.tier >= 3 ? 2 : 1;
+    const ri = await choose('danru', danru, 'Bagaimana Anda menanggapi pelanggar?', opts.map(o => o[1]), bestR);
+    op.reply = opts[ri][0];
+    if (op.reply === 'kas') { emo('vio', 'marah'); emo('wrg', 'kesal'); await say('vio', vName, pick(['Kok dibentak, Pak?! Saya juga punya harga diri!', 'Lho, ngomongnya biasa saja, Pak! Saya rekam ini!'])); await say('wrg', 'Warga yang melihat', pick(['Pak, jangan kasar begitu, malu dilihat orang...', '(berbisik) Wah, galak banget petugasnya...'])); }
+    else if (op.reply === 'sol') { emo('vio', a.tier >= 3 ? 'bingung' : 'terima'); await say('vio', vName, a.tier >= 3 ? pick(['Solusi apa... ya sudah, nanti saya pikir-pikir.', 'Hmm, janji ya, Pak. Jangan cuma omongan.']) : pick(['Beneran bisa dibantu, Pak? Kalau begitu saya ikut.', 'Matur nuwun, Pak, kalau ada jalan keluarnya saya mau.', 'Oh, ada tempatnya to? Saya kira nggak ada.'])); }
+    else if (op.reply === 'emp') { emo('vio', a.tier >= 3 ? 'kesal' : 'sedih'); await say('vio', vName, a.tier >= 3 ? 'Halah, omongan manis. Intinya tetap ditertibkan to?' : pick(['Nggih, Pak... saya juga ngerti, cuma lagi susah saja.', 'Makasih sudah mau dengar, Pak.'])); }
+    else { emo('vio', a.tier >= 3 ? 'menurut' : 'kesal'); await say('vio', vName, a.tier >= 3 ? pick(['...Ya sudah, Pak. Saya nggak mau ribut.', 'Oke, oke, saya ikut aturan.']) : pick(['Iya, Pak... nggak usah galak gitu.', 'Nggih, Pak... (menunduk)'])); }
+   }
   } else {
    await say('danru', danru, T.g === 'linmas' ? 'Lokasi sudah kami amankan. Mohon arahan tindakan, Komandan.' : T.g === 'pam' ? 'Personil sudah di posisi. Mohon arahan pengamanan.' : 'Kami sudah di lokasi. Mohon arahan.');
   }
@@ -1543,20 +2255,110 @@ function fieldModal(a, op) {
    await say('danru', danru, T.g === 'pam' ? 'Siap! Personil membentuk barisan pengamanan.' : 'Baik, kami sampaikan teguran dan edukasi. Terima kasih atas kerja samanya.');
    if (T.g === 'pam') offEls.forEach((el, i) => moveTo(el, 560 + i * 40, 300, 800));
   }
+  // tugas darurat & pengamanan sesuai realita lapangan
+  if (!hasVio) {
+   const cone = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-9 10L0 -16L9 10Z" fill="#ff6d00" stroke="#333"/><rect x="-6" y="-4" width="12" height="4" fill="#fff"/><rect x="-11" y="10" width="22" height="4" fill="#333"/></g>`;
+   const tertib = async (x) => { fx(`${cone(x - 60, 470)}${cone(x, 470)}${cone(x + 60, 470)}<g id="trf" transform="translate(${x + 110} 430)"><g><rect x="-2" y="-34" width="4" height="20" rx="2" fill="#ff1744"><animateTransform attributeName="transform" type="rotate" values="-35 0 -14;35 0 -14;-35 0 -14" dur=".9s" repeatCount="indefinite"/></rect></g></g>`); await moveTo(offEls[offEls.length - 1], x + 110, 430, 900); await say('danru', danru, 'Arus lalu lintas kami alihkan. Pengendara mohon pelan dan ikuti arahan petugas!'); };
+   if (a.type === 'pohon') {
+    await tertib(240);
+    const o1 = offEls[0]; await moveTo(o1, 560, 330, 900);
+    fx(`<g id="saw" transform="translate(586 330)"><rect x="0" y="-6" width="26" height="12" rx="3" fill="#ff6f00" stroke="#333"/><rect x="24" y="-3" width="34" height="6" rx="3" fill="#9e9e9e" stroke="#333"/><g id="dust"></g></g>`);
+    await say('danru', danru, 'Siapkan chainsaw! Batang dipotong per bagian, yang lain amankan area dan ranting.');
+    const dust = svgEl.querySelector('#dust');
+    for (let i = 0; i < 16; i++) { SND.play('blip'); dust.innerHTML = Array.from({length: 6}, () => `<circle cx="${58 + Math.random() * 20}" cy="${-8 + Math.random() * 16}" r="${1 + Math.random() * 2}" fill="#d7b98a"/>`).join(''); svgEl.querySelector('#saw').setAttribute('transform', `translate(${586 + (i % 2 ? 2 : -2)} ${330 + (i % 3) - 1})`); await wait(110); }
+    dust.innerHTML = ''; const tr = svgEl.querySelector('g[transform^="rotate(-8"]'); if (tr) { tr.style.transition = 'opacity 1s'; tr.style.opacity = .25; }
+    await Promise.all(offEls.slice(1, 3).map((el, i) => moveTo(el, 640 + i * 60, 300, 900)));
+    await say('danru', danru, 'Batang sudah dipotong dan dipinggirkan. Koordinasi DLH untuk pengangkutan, jalur dibuka kembali.');
+   } else if (a.type === 'kebakaran') {
+    fx(`<path d="M300 300H900" stroke="#ffeb3b" stroke-width="6" stroke-dasharray="18 12"/><text x="600" y="296" font-size="11" font-weight="800" text-anchor="middle" fill="#333" font-family="Barlow,sans-serif">DILARANG MELINTAS</text>`);
+    await tertib(240);
+    fx(`<g id="dmk" transform="translate(1000 380)"><rect width="200" height="70" rx="8" fill="#d50000" stroke="#333"/><rect x="150" y="-18" width="50" height="40" rx="4" fill="#ffcdd2"/><text x="70" y="44" font-size="15" font-weight="900" fill="#fff" font-family="Barlow,sans-serif">DAMKAR</text><rect x="20" y="-10" width="120" height="8" fill="#bdbdbd"/></g>`);
+    SND.play('siren'); await moveTo(svgEl.querySelector('#dmk'), 640, 380, 1400);
+    await say('danru', danru, 'Damkar sudah masuk. Kami jaga garis pengaman, warga dan barang berharga dievakuasi ke titik kumpul.');
+   } else if (a.type === 'banjir') {
+    fx(`<g id="prh" transform="translate(-160 380)"><path d="M0 0H130Q140 0 136 14L126 30H10L0 14Z" fill="#ff6d00" stroke="#333"/><rect x="30" y="-14" width="14" height="14" rx="3" fill="#0b6b3a"/><rect x="70" y="-14" width="14" height="14" rx="3" fill="#0b6b3a"/></g>`);
+    await moveTo(svgEl.querySelector('#prh'), 420, 380, 1600);
+    await say('danru', danru, 'Perahu karet BPBD masuk. Lansia, anak-anak, dan ibu hamil dievakuasi lebih dulu!');
+    await moveTo(svgEl.querySelector('#prh'), -200, 380, 1500);
+   } else if (['demo', 'demomako', 'ormas'].includes(a.type)) {
+    fx(`<g id="brk">${[0, 1, 2, 3, 4, 5].map(i => `<g transform="translate(${420 + i * 56} 290)"><rect x="-22" y="-6" width="44" height="12" fill="#eeeeee" stroke="#333"/><rect x="-22" y="-6" width="10" height="12" fill="#e53935"/><rect x="2" y="-6" width="10" height="12" fill="#e53935"/></g>`).join('')}</g>`);
+    await Promise.all(offEls.map((el, i) => moveTo(el, 440 + i * 70, 320, 1000)));
+    fx(offEls.map((el, i) => `<rect x="${430 + i * 70}" y="270" width="26" height="40" rx="4" fill="#90a4ae" stroke="#37474f" opacity=".9"/>`).join(''));
+    await say('danru', danru, 'Bentuk barisan pengamanan, tanpa kekerasan. Negosiator menemui koordinator aksi, jalur kendaraan dialihkan.');
+    await tertib(160);
+   } else if (['konser', 'vvip'].includes(a.type)) {
+    await tertib(300);
+    fx(`<g id="esk" transform="translate(-200 410)"><rect width="110" height="40" rx="8" fill="#212121"/><rect x="40" y="-6" width="12" height="7" fill="#ff2a2a" class="blinkA"/><rect x="56" y="-6" width="12" height="7" fill="#2a5bff" class="blinkB"/><circle cx="22" cy="42" r="8" fill="#111"/><circle cx="90" cy="42" r="8" fill="#111"/></g>`);
+    SND.play('siren'); await moveTo(svgEl.querySelector('#esk'), 1100, 410, 2200);
+    await say('danru', danru, a.type === 'vvip' ? 'Rombongan tamu sudah lewat dengan aman. Jalur dibuka bertahap.' : 'Arus penonton dan parkir sudah tertata. Pintu keluar dijaga bergantian.');
+   }
+  }
+  // animasi aksi tambahan sesuai jenis pelanggaran
+  if (hasVio) {
+   const G = dg(a), vEl = svgEl.querySelector('#vio'), X = SPOT.x, Y = SPOT.y;
+   const lisan = /Teguran|Peringatan|pernyataan|SP\d/i.test(sank);
+   if (G === 'pkl' && lisan) {
+    fx(`<g id="grb" transform="translate(${X + 46} ${Y + 6})"><rect x="-28" y="-30" width="56" height="34" rx="4" fill="#c0392b"/><rect x="-30" y="-36" width="60" height="8" rx="3" fill="#f6d365"/><text y="-8" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="Barlow,sans-serif">DAGANGAN</text><circle cx="-18" cy="8" r="7" fill="#333"/><circle cx="18" cy="8" r="7" fill="#333"/></g>`);
+    await say('vio', vName, pick(['Nggih, nggih... saya kemasi sekarang.', 'Ya sudah, saya geser ke dalam pasar.']));
+    await Promise.all([moveTo(svgEl.querySelector('#grb'), 1120, Y + 6, 2000), moveTo(vEl, 790, Y + 20, 1800)]);
+   } else if (G === 'usaha') {
+    fx(`<g id="krs" transform="translate(0 0)">${[0, 1, 2].map(i => `<g transform="translate(${X - 30 + i * 36} ${Y + 40})"><rect x="-10" y="-14" width="20" height="16" rx="2" fill="#8d6e63"/><rect x="-8" y="2" width="3" height="10" fill="#5d4037"/><rect x="5" y="2" width="3" height="10" fill="#5d4037"/></g>`).join('')}<path d="M${X - 50} ${Y - 10}Q${X} ${Y - 60} ${X + 50} ${Y - 10}Z" fill="#e74c3c" opacity=".9"/></g>`);
+    await wait(500); await say('danru', danru, 'Mari kita bantu masukkan meja dan kursinya ke dalam, nggih.');
+    await moveTo(svgEl.querySelector('#krs'), 0, -140, 1400);
+   } else if (G === 'jalanan' || G === 'esk' || G === 'odgj') {
+    fx(`<g id="van" transform="translate(-260 390)"><rect width="180" height="66" rx="10" fill="#f5f5f5" stroke="#2e7d32" stroke-width="3"/><rect x="128" y="8" width="44" height="26" rx="4" fill="#90caf9"/><text x="58" y="44" font-size="15" font-weight="800" fill="#2e7d32" font-family="Barlow,sans-serif" text-anchor="middle">DINSOS</text><circle cx="38" cy="66" r="12" fill="#333"/><circle cx="140" cy="66" r="12" fill="#333"/></g>`);
+    SND.play('truck'); await moveTo(svgEl.querySelector('#van'), 60, 390, 1300);
+    await say('nar', 'Lokasi kejadian', 'Mobil penjangkauan Dinas Sosial tiba. Petugas pendamping turun membawa air minum dan selimut.');
+   } else if ((G === 'reklame' || G === 'atribut') && !lisan) {
+    fx(`<g id="tgg" transform="translate(${X - 10} ${Y - 120})"><rect x="-3" y="0" width="6" height="150" fill="#bdbdbd"/><rect x="27" y="0" width="6" height="150" fill="#bdbdbd"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="0" y="${10 + i * 24}" width="30" height="4" fill="#9e9e9e"/>`).join('')}</g><g id="bnr" transform="translate(${X + 40} ${Y - 110})"><rect width="110" height="40" fill="#ffeb3b" stroke="#333"/><text x="55" y="26" text-anchor="middle" font-size="13" font-weight="800" font-family="Barlow,sans-serif">${G === 'atribut' ? 'BENDERA' : 'SPANDUK'}</text></g>`);
+    await moveTo(offEls[1] || offEls[0], X - 6, Y - 40, 800); await wait(400); SND.play('paper');
+    await moveTo(svgEl.querySelector('#bnr'), X + 40, Y + 40, 900);
+    await say('danru', danru, 'Sudah diturunkan. Dicatat di berita acara dan diangkut ke gudang Mako.');
+   } else if (G === 'vandal') {
+    fx(`<g id="grf" transform="translate(${X + 30} ${Y - 90})"><rect width="120" height="50" fill="#9c27b0" opacity=".75"/><text x="60" y="32" text-anchor="middle" font-size="18" font-weight="900" fill="#ffeb3b" font-family="Barlow,sans-serif">XYZ CREW</text></g><rect id="cat" x="${X + 30}" y="${Y - 90}" width="0" height="50" fill="#e0d6c2"/>`);
+    await say('danru', danru, 'Ayo, kita cat ulang bersama-sama. Ini bagian dari tanggung jawab kalian.');
+    const c = svgEl.querySelector('#cat'); for (let w = 0; w <= 120; w += 8) { c.setAttribute('width', w); await wait(60); }
+   } else if (G === 'lingkungan') {
+    fx(`<g id="tps" transform="translate(${X - 140} ${Y + 60})"><rect x="-22" y="-30" width="44" height="40" rx="4" fill="#2e7d32"/><text y="-4" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="Barlow,sans-serif">TPS</text></g>${[0, 1, 2].map(i => `<circle class="bag" cx="${X + 20 + i * 26}" cy="${Y + 50 + (i % 2) * 10}" r="11" fill="#424242"/>`).join('')}`);
+    await say('danru', danru, 'Sampahnya kita angkut ke TPS sekarang, nggih. Ayo dibantu.');
+    for (const b of svgEl.querySelectorAll('.bag')) { b.style.transition = 'all .7s'; b.setAttribute('cx', X - 140); b.setAttribute('cy', Y + 50); await wait(500); b.remove(); }
+   } else if (G === 'bising' || G === 'hiburan') {
+    fx(`<g id="spk" transform="translate(${X + 70} ${Y - 30})"><rect x="-18" y="-40" width="36" height="60" rx="4" fill="#212121"/><circle r="10" cy="-20" fill="#616161"/><circle r="6" cy="6" fill="#616161"/>${[1, 2, 3].map(i => `<path class="wv" d="M${20 + i * 10} -30Q${30 + i * 14} -10 ${20 + i * 10} 10" stroke="#ffcc00" stroke-width="3" fill="none"/>`).join('')}</g>`);
+    await say('danru', danru, G === 'bising' ? 'Volumenya kita kecilkan sekarang, nggih.' : 'Kegiatan kami hentikan sampai izin keramaian terbit.');
+    for (const w of [...svgEl.querySelectorAll('.wv')].reverse()) { w.remove(); await wait(350); }
+    fx(`<text x="${X + 70}" y="${Y - 80}" text-anchor="middle" font-size="26">🔇</text>`); await wait(500);
+   } else if (G === 'miras') {
+    fx(`<g id="krt" transform="translate(${X + 60} ${Y + 40})"><rect x="-26" y="-20" width="52" height="30" fill="#8d6e63"/>${[0, 1, 2, 3].map(i => `<rect x="${-20 + i * 11}" y="-40" width="7" height="22" rx="2" fill="${i % 2 ? '#2e7d32' : '#6d4c41'}"/>`).join('')}<text y="4" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Barlow,sans-serif">BARANG BUKTI</text></g>`);
+    await say('danru', danru, 'Botol-botol ini kami amankan sebagai barang bukti dan didata.');
+    await moveTo(svgEl.querySelector('#krt'), 160, 380, 1400);
+   } else if (G === 'pelajar') {
+    fx(`<g transform="translate(900 200)"><rect x="-40" y="-34" width="80" height="26" rx="4" fill="#1565c0"/><text y="-16" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Barlow,sans-serif">SEKOLAH</text></g>`);
+    await say('danru', danru, 'Ayo, kami antar kembali ke sekolah. Guru BK sudah kami hubungi.');
+    await Promise.all([moveTo(vEl, 880, Y, 1800), moveTo(offEls[0], 840, Y + 10, 1800)]);
+   } else if (G === 'bangunan' && /Pembongkaran|Penghentian/.test(sank)) {
+    fx(`<g id="bgn" transform="translate(${X + 60} ${Y - 40})"><rect x="-40" y="-50" width="80" height="60" fill="#a1887f"/><path d="M-48 -50L0 -80L48 -50Z" fill="#6d4c41"/></g>`);
+    const bg = svgEl.querySelector('#bgn'); for (let i = 0; i < 8; i++) { bg.setAttribute('transform', `translate(${X + 60 + (i % 2 ? 4 : -4)} ${Y - 40})`); await wait(90); }
+    if (/Pembongkaran/.test(sank)) { bg.style.transition = 'opacity 1s'; bg.style.opacity = .15; await wait(900); }
+   } else if (G === 'hewan' && !lisan) {
+    fx(`<g id="kbg" transform="translate(${X + 50} ${Y + 30})"><ellipse rx="16" ry="10" fill="#fafafa" stroke="#555"/><circle cx="15" cy="-6" r="6" fill="#fafafa" stroke="#555"/></g>`);
+    await say('danru', danru, 'Hewannya kami bantu kembalikan ke kandang pemilik.');
+    await Promise.all([moveTo(svgEl.querySelector('#kbg'), 1120, Y + 30, 1800), moveTo(vEl, 790, Y + 20, 1600)]);
+   }
+  }
   // hasil
   const r = resolve(a, op, ci, ap); SND.play(r.stars >= 2 ? 'success' : 'fail'); const ic = {ok: '<b style="color:#3ec46d">✔</b>', bad: '<b style="color:#ff6b6b">✖</b>', warn: '<b style="color:#ffcc00">!</b>', info: '<b style="color:#8fd3ff">i</b>'};
   if (hasVio) {
    const harsh = ci > rec || harshAp, soft = ci < rec, isBina = /Pembinaan|rujuk|Penjangkauan/i.test(sank), isAngkut = /angkut|kondisi semula|Pencopotan|Pembongkaran|Penertiban/i.test(sank);
-   if (harsh) { emo('vio', 'marah'); await say('vio', vName, pick(['Awas saja! Saya viralkan kelakuan petugas kayak gini!', 'Huh! Wong cilik selalu jadi korban!'])); }
+   if (harsh) { emo('vio', 'marah'); await say('vio', vName, pick(['Awas saja! Saya viralkan kelakuan petugas kayak gini!', 'Huh! Wong cilik selalu jadi korban!', 'Langsung main sanksi berat, nggak ada teguran dulu! Saya lapor Ombudsman!', 'Tega banget, Pak. Saya cuma cari sesuap nasi.'])); }
    else if (isBina) { emo('vio', 'terima'); await say('vio', vName, pick(['Matur nuwun, Pak/Bu, sudah peduli sama saya...', 'Terima kasih, saya mau ikut pembinaan biar bisa kerja yang benar.'])); }
    else if (isAngkut) { emo('vio', 'sedih'); await say('vio', vName, pick(['Waduh... nggih Pak. Nanti saya urus ke Mako dengan surat pernyataan.', 'Ya sudah, Pak... saya ambil besok di kantor.'])); }
    else if (soft && a.tier >= 2) { emo('vio', 'kesal'); await say('vio', vName, 'Iya, iya... (bergumam) besok juga balik lagi.'); }
-   else { emo('vio', 'menurut'); await say('vio', vName, pick(['Nggih, Pak. Saya janji tidak mengulangi lagi.', 'Baik, Pak. Saya patuhi. Maturnuwun sudah diingatkan.'])); }
+   else { emo('vio', 'menurut'); await say('vio', vName, pick(['Nggih, Pak. Saya janji tidak mengulangi lagi.', 'Baik, Pak. Saya patuhi. Maturnuwun sudah diingatkan.', ...((DOK[dg(a)] || []).map(x => x[1]))])); }
    const wName = pick(['Bu Darmi (warga)', 'Mas Andi (pejalan kaki)', 'Pak RT setempat', 'Mbak Sinta (pembeli)']);
    if (harsh) { emo('wrg', 'marah'); await say('wrg', wName, pick(['Lho, kok kasar banget sih, Pak? Kasihan itu!', 'Saya rekam, Pak. Satpol PP kok begitu caranya.'])); }
    else if (soft && a.tier >= 2) { emo('wrg', 'kesal'); await say('wrg', wName, 'Halah, cuma ditegur lagi. Besok juga balik. Percuma, Pak.'); }
-   else if (T.soc || isBina) { emo('wrg', 'peduli'); await say('wrg', wName, pick(['Syukurlah ditangani baik-baik. Semoga dia bisa dibantu Dinsos.', 'Alhamdulillah, Pak. Kasihan juga, semoga ada jalan keluarnya.'])); }
-   else { emo('wrg', 'apresiasi'); await say('wrg', wName, pick(['Matur nuwun, Pak! Trotoarnya bisa dipakai jalan lagi.', 'Wah, cepat tanggap Satpol PP. Mantap, Pak!', 'Akhirnya ditertibkan juga. Terima kasih, Pak, Bu!'])); }
+   else if (T.soc || isBina) { emo('wrg', 'peduli'); await say('wrg', wName, pick(DWRG[dg(a)] || ['Syukurlah ditangani baik-baik. Semoga dia bisa dibantu Dinsos.'])); }
+   else { emo('wrg', 'apresiasi'); await say('wrg', wName, pick([...(DWRG[dg(a)] || []), 'Wah, cepat tanggap Satpol PP. Mantap, Pak!'])); }
   }
   dlg.onclick = null;
   dlg.innerHTML = `<div class="res"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="stars">${'★'.repeat(r.stars)}<span style="opacity:.25">${'★'.repeat(3 - r.stars)}</span></div><div style="font:700 19px 'Barlow Condensed',sans-serif;display:flex;gap:14px;flex-wrap:wrap"><span style="color:#4f9dff">Ketertiban ${r.tib >= 0 ? '+' : ''}${r.tib.toFixed(1)}</span><span style="color:${r.war >= 0 ? '#3ec46d' : '#ff6b6b'}">Kepercayaan ${r.war >= 0 ? '+' : ''}${r.war.toFixed(1)}</span><span style="color:#ffcc00">+${r.xp} XP</span></div></div>
@@ -1723,7 +2525,7 @@ function skillModal() {
    });
   });
  } else if (k === 'linmas') {
-  modal(`<div class="sm">KEMAMPUAN KHUSUS · KABID LINMAS</div><h2>${K.n}</h2><p>${K.d}</p><p class="sm">Peta game memuat 51 kelurahan dari data GIS 2018. Kota Surakarta kini memiliki 54 kelurahan.</p>${S.satlinmas > S.min ? `<div class="note">Satlinmas aktif sampai ${tstr(S.satlinmas)}.</div>` : ''}
+  modal(`<div class="sm">KEMAMPUAN KHUSUS · KABID LINMAS</div><h2>${K.n}</h2><p>${K.d}</p><p class="sm">Peta memuat 54 kelurahan (termasuk hasil pemekaran Kadipiro → Kadipiro, Banjarsari, Joglo dan Semanggi → Semanggi, Mojo).</p>${S.satlinmas > S.min ? `<div class="note">Satlinmas aktif sampai ${tstr(S.satlinmas)}.</div>` : ''}
   <div class="tbtn"><button class="btn pri" id="go" ${ready && !(S.satlinmas > S.min) ? '' : 'disabled'}>Aktifkan Satlinmas kelurahan</button><button class="btn" id="no">Tutup</button></div>`, m => {
    m.querySelector('#no').onclick = closeModal;
    const g = m.querySelector('#go'); if (g) g.onclick = () => { useSkill(k); S.satlinmas = S.min + 720; S.ang -= 1000000; opdAdj('kelurahan', 3); opdAdj('kecamatan', 1.5); logm('Satlinmas kelurahan diaktifkan (12 jam)'); SND.play('success'); closeModal(); dirty.hud = 1; };
@@ -2166,7 +2968,7 @@ const saved = load(); if (saved && saved.v >= 3 && !saved.over) { $('#bCont').hi
 setInterval(() => { if (S && !S.over && $('#game').classList.contains('on')) save(); }, 20000);
 addEventListener('pagehide', () => { if (S && !S.over) save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over) save(); });
-function migrate(x) { (x.regu || []).forEach(g => { if (g.pam) g.n = PAM_N; }); x.opd = Object.assign(OPD_DEF(), x.opd || {}); if (x.autoRingan === undefined) x.autoRingan = true; x.v = 4; return x; }
+function migrate(x) { if (x.mapK !== 54) { x.adu = []; (x.ops || []).forEach(o => { if (o.kel !== undefined) o.kel = Math.min(o.kel, 53); if (o.wp !== undefined) o.wp = 0; }); x.mapK = 54; } (x.regu || []).forEach(g => { if (g.pam) g.n = PAM_N; }); x.opd = Object.assign(OPD_DEF(), x.opd || {}); if (x.autoRingan === undefined) x.autoRingan = true; x.v = 4; return x; }
 $('#bCont').onclick = () => { S = migrate(saved); startGame(); };
 let role = null;
 const randName = () => pick(FN) + ' ' + pick(LN);
@@ -2186,5 +2988,5 @@ fetch('map.json').then(r => r.json()).then(m => {
  $('#bNew').disabled = false; $('#bNew').textContent = 'Mulai baru';
 }).catch(() => { $('#bNew').textContent = 'Peta gagal dimuat'; });
 requestAnimationFrame(loop);
-window.__game = {get S() { return S; }, punglIEvent, sidangModal, staminaModal, stamina, addEtik, checkAch, ACH, step, spawn, sendPam, sendKeliling, dispatch, opdModal, spawnRapat, get M() { return M; }, dbg: () => ({modalOpen, regu: S.regu.map(g => g.id + ':' + g.sts), guard: S.guard})};
+window.__game = {get S() { return S; }, dilema, strike, wkNew, wkFinish, loanNew, loanModal, opsarPlan, opsarStart, opsarHeat, opsarUsulNPC, kabidOrder, orakModal, wilModal, dispoModal, fieldModal, recall, punglIEvent, sidangModal, staminaModal, stamina, addEtik, checkAch, ACH, step, spawn, sendPam, sendKeliling, dispatch, opdModal, spawnRapat, get M() { return M; }, dbg: () => ({modalOpen, regu: S.regu.map(g => g.id + ':' + g.sts), guard: S.guard})};
 }

@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.png">
 <title>Simulator Satpol PP Surakarta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: ruang komando malam yang tegas tapi ramah — game manajemen kota
    IDEA: meja komando Satpol PP: peta kelurahan Solo + papan status regu & armada
-   PICTURE: peta 51 kelurahan sebagai papan permainan, pin aduan & unit bergerak
+   PICTURE: peta 54 kelurahan sebagai papan permainan, pin aduan & unit bergerak
    COLOUR: biru tua Satpol PP #0d0d8c sebagai dasar, emas #ffcc00 aksen, merah untuk darurat
    TYPE: Barlow Condensed untuk judul & angka, Barlow untuk teks; LAYOUT: HUD atas, peta, panel kanan */
 :root{color-scheme:dark;--bg:#070a2a;--pan:#0f1440;--pan2:#161d55;--line:#2a3278;--ink:#eef0ff;--mut:#a8afd8;--gold:#ffcc00;--red:#e8403a;--grn:#3ec46d;--blu:#4f9dff;--nav:#0d0d8c}
@@ -78,8 +79,8 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 .feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feed b{color:var(--gold)}
 .tip{position:absolute;pointer-events:none;background:#0b0f3a;border:1px solid var(--gold);border-radius:8px;padding:4px 8px;font-size:12px;display:none;z-index:5}
 .side{display:flex;flex-direction:column;background:var(--pan);border-left:1px solid var(--line);min-height:0}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;background:none;border:0;padding:10px 2px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;min-height:44px;font-size:14px}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1 0 auto;white-space:nowrap;background:none;border:0;padding:10px 6px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;min-height:44px;font-size:14px}
 .tabs button.on{color:var(--gold);border-color:var(--gold)}
 .tabs .cnt{background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}
 .plist{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
@@ -119,7 +120,7 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 .rpgw{position:relative;border-radius:12px;overflow:hidden;border:3px solid #3b2a14;background:#000}
 #rpg{display:block;width:100%;height:auto}
 .dlg{position:absolute;left:12px;right:12px;bottom:12px;min-height:118px;background:linear-gradient(#fff8e6,#f3e3bd);border:4px solid #6b4a24;border-radius:14px;box-shadow:0 0 0 3px #f6deb0 inset,0 8px 20px rgba(0,0,0,.4);color:#3b2a14;display:flex;gap:12px;padding:10px 14px;cursor:pointer}
-.dlg .pt{flex:none;width:92px;height:92px;border:3px solid #6b4a24;border-radius:10px;background:#e9d6aa;display:grid;place-items:center;overflow:hidden}
+.dlg .pt svg{width:100%;height:100%}.dlg .pt{flex:none;width:92px;height:92px;border:3px solid #6b4a24;border-radius:10px;background:#e9d6aa;display:grid;place-items:center;overflow:hidden}
 .dlg .tx{flex:1;min-width:0}.dlg .nm{display:inline-block;background:#6b4a24;color:#ffe7a8;font:700 15px 'Barlow Condensed',sans-serif;padding:1px 10px;border-radius:6px;margin-bottom:4px}
 .dlg .ln{font:600 17px/1.35 Barlow,sans-serif;min-height:46px}.dlg .nx{text-align:right;visibility:hidden;animation:bl 1s infinite;color:#6b4a24}
 .dlg .ch{display:grid;gap:4px;margin-top:6px;max-height:190px;overflow:auto}
@@ -176,6 +177,25 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 }
 /* ===== Tampilan HP (otomatis bila layar sempit) ===== */
 @media (max-width:700px){
+ #game{height:100dvh;overflow:hidden}
+ #game .main{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,42%) minmax(0,58%)!important}
+ #game .side{min-height:0!important;overflow:hidden;border-top:2px solid var(--gold)}
+ #plist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:24px}
+ .plist .card .row{flex-wrap:wrap;gap:6px}
+ .plist .card .row .btn{flex:1 1 calc(50% - 6px);min-height:40px;font-size:13px;padding:8px 6px;justify-content:center;text-align:center}
+ .plist .card .row .btn:only-child{flex-basis:100%}
+ .dlg{display:block!important;padding:8px 10px}
+ .dlg .pt{float:left;margin:0 10px 4px 0;width:48px!important;height:48px!important}
+ .dlg .ch{clear:both}
+ .dlg .ch button{font-size:13px!important;padding:8px!important}
+ .dlg .pt svg,.dlg .pt img{width:100%!important;height:100%!important}
+ .dlg .tx{flex:1 1 calc(100% - 64px)}
+ .dlg .ch{flex:1 1 100%;max-height:44vh;gap:6px;margin-top:2px}
+ .dlg .ch button{border:2px solid rgba(107,74,36,.35);background:rgba(255,255,255,.55);padding:10px!important;font-size:14px!important;line-height:1.25;border-radius:10px}
+ .dlg .ch button.on{border-color:#6b4a24;background:rgba(107,74,36,.15)}
+ .toasts{top:6px!important;bottom:auto!important}.toast{padding:8px 10px;font-size:13px}.toast b{font-size:14px}
+ .mod .sank button{padding:10px}.chips{gap:6px}.chip{font-size:13px}
+
  #game .hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;padding:6px 8px}
  #game .hud .me{grid-column:1/-1;min-width:0}
  #game .hud .me svg{width:30px;height:30px}#game .hud .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#game .hud .rl{font-size:11px}
@@ -212,7 +232,7 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
   </div>
   <img class="art" src="assets/upacara.png" alt="">
  </div>
- <div class="credit">Dikembangkan oleh <b>Humas Satpol PP Kota Surakarta</b> · Developer: <b>Ahmad Rizal Sofian, S.H.</b> (Polisi Pamong Praja Ahli Pertama) · Versi 0.7 · semua nama karakter, ormas, LSM & partai di dalam game fiktif</div>
+ <div class="credit">Dikembangkan oleh <b>Humas Satpol PP Kota Surakarta</b> · Developer: <b>Ahmad Rizal Sofian, S.H.</b> (Polisi Pamong Praja Ahli Pertama) · Versi 0.9 · semua nama karakter, ormas, LSM & partai di dalam game fiktif</div>
 </section>
 
 <section id="quiz" class="scr" style="align-items:flex-start;justify-content:center;overflow:auto;background:radial-gradient(circle at 50% 0,#1a1f9a,#060824 75%);padding:24px 14px">
