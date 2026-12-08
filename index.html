@@ -44,10 +44,10 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 .patrol .road{position:absolute;left:0;right:0;bottom:0;height:32%;background:#2b2b33;border-top:5px solid #9a9a9a;overflow:hidden}
 .patrol .road i{position:absolute;left:0;top:46%;width:200%;height:5px;background:repeating-linear-gradient(90deg,#ffcc00 0 34px,transparent 34px 70px);animation:proad .55s linear infinite}
 @keyframes proad{to{transform:translateX(-70px)}}
-.patrol .veh{position:absolute;left:105%;animation:pdrive 9s linear infinite;will-change:left}
-.patrol .v1{bottom:9%;height:34%;animation-delay:-4.5s}.patrol .v1 svg{height:100%;width:auto;display:block}
-.patrol .v2{bottom:6%;height:37%;animation-delay:-1.2s}.patrol .v3{bottom:3%;height:44%;animation-delay:.9s}
-@keyframes pdrive{0%{left:105%;transform:translateY(0)}20%{transform:translateY(-2px)}40%{transform:translateY(0)}60%{transform:translateY(-2px)}80%{transform:translateY(0)}100%{left:-90%;transform:translateY(0)}}
+.patrol .veh{position:absolute;left:105%;animation:pdrive 11s linear infinite;will-change:left}
+.patrol .v1{bottom:5%;height:40%;animation-delay:-5s}.patrol .v1 svg{height:100%;width:auto;display:block}
+.patrol .v2{bottom:6%;height:37%;animation-delay:.2s}.patrol .v3{bottom:3%;height:44%;animation-delay:3.7s}
+@keyframes pdrive{0%{left:105%;transform:translateY(0)}20%{transform:translateY(-2px)}40%{transform:translateY(0)}60%{transform:translateY(-2px)}80%{transform:translateY(0)}100%{left:-100%;transform:translateY(0)}}
 .patrol .car .wh{animation:pwh .5s linear infinite;transform-box:fill-box;transform-origin:50% 50%}
 @keyframes pwh{to{transform:rotate(-360deg)}}
 .patrol .car .bodyb{animation:pbob .35s ease-in-out infinite alternate}
@@ -56,7 +56,7 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 @keyframes pblink{50%{opacity:.15}}
 .patrol .lbl{position:absolute;left:12px;top:10px;font:800 12px Barlow,sans-serif;letter-spacing:.12em;color:#ffcc00;background:rgba(6,8,36,.6);padding:4px 8px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){.patrol *{animation:none!important}.patrol .v1{left:4%}.patrol .v2{left:52%}.patrol .v3{left:78%}}
-.credit{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:#8d93c4}
+.credit{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:#8d93c4;line-height:1.5;pointer-events:none;padding:0 12px}.credit .fk{opacity:.8;font-size:11px}
 /* roles */
 #roles{flex-direction:column;align-items:center;overflow:auto;background:radial-gradient(circle at 50% 0,#1a1f6a,#060824 70%);padding:28px 16px}
 #roles h2{font-size:44px}
@@ -129,7 +129,7 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 .scene{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;background:#0b1040;border-radius:12px;padding:12px}
 .scene svg,.scene img{width:150px;height:150px;object-fit:contain}
 .street{width:100%;height:auto;display:block;border-radius:12px;margin-top:10px}
-.bubble{background:#fff;color:#16193f;border-radius:12px;padding:10px 12px;position:relative;font-size:15px}
+.bubble{background:#fff;color:#16193f;border-radius:12px;padding:10px 12px;position:relative;font-size:15px}.bubble .btn:not(.pri){color:#fff}
 .note{font-size:13px;padding:6px 10px;border-radius:8px;background:#0b1040;margin-top:6px}
 .stars{font:800 40px "Barlow Condensed";color:var(--gold);letter-spacing:6px}
 .toasts{position:fixed;right:396px;top:140px;display:flex;flex-direction:column;gap:8px;z-index:15;pointer-events:none}
@@ -174,7 +174,11 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 @media (max-width:640px){.qlv,.qopt{grid-template-columns:1fr}}
 @keyframes tin{from{transform:translateX(40px);opacity:0}}
 .guide{position:fixed;left:16px;bottom:16px;z-index:18;display:none;align-items:end;gap:6px;max-width:min(520px,94vw)}
-.guide.on{display:flex}.guide img{width:86px}
+.guide.on{display:flex}
+.helpfab{position:fixed;left:14px;bottom:14px;z-index:17;display:none;align-items:center;gap:4px;background:#ffcc00;color:#14123a;border:0;border-radius:999px;padding:4px 14px 4px 4px;font:800 20px Barlow,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;min-height:48px}
+.helpfab img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:50%}
+#game.on ~ .helpfab{display:flex}.helpfab.hid{display:none!important}
+.misi{background:linear-gradient(90deg,#3a2f00,#1d1a4a);border:1px solid #ffcc00;color:#fff;font-size:13px;padding:7px 10px;margin:6px 8px 0;border-radius:8px}.guide img{width:86px}
 .guide .bubble{margin-bottom:30px}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 @media (max-width:1100px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -191,7 +195,8 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
  .side{border-left:0;border-top:1px solid var(--line);min-height:50vh}
  .toasts{right:10px;top:auto;bottom:10px}
  .rgrid{grid-template-columns:1fr}
- .tbox{grid-template-columns:1fr}.tbox .art{display:none}.tbox .patrol{display:block;width:100%;aspect-ratio:auto;height:150px;order:-1;margin-bottom:4px}.patrol .v1{height:42%}.patrol .v2{height:48%}.patrol .v3{height:58%}.patrol .lbl{font-size:10px}
+ #title{flex-direction:column;justify-content:flex-start;overflow-y:auto;padding:14px 0 18px}#title::before{position:fixed;background:linear-gradient(180deg,rgba(5,7,40,.72),rgba(5,7,40,.9))}#title .credit{position:relative;margin:16px 12px 0;background:rgba(5,7,40,.85);border:1px solid rgba(255,204,0,.25);border-radius:10px;padding:8px 10px;color:#c9cdf0}
+ .tbox{grid-template-columns:1fr}.tbox .art{display:none}.tbox .patrol{display:block;width:100%;aspect-ratio:auto;height:150px;order:-1;margin-bottom:4px}.patrol .v1{height:50%}.patrol .v2{height:48%}.patrol .v3{height:58%}.patrol .lbl{font-size:10px}
  .meter{width:110px}.hud{gap:10px}
  .scene{grid-template-columns:1fr}.scene svg,.scene img{width:110px;height:110px}
 }
@@ -252,27 +257,26 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
   </div>
   <div class="art patrol" aria-label="Mobil patroli dan TRC Sapujagat Satpol PP Kota Surakarta">
    <div class="sky"><i class="beam"></i></div><div class="road"><i></i></div>
-   <div class="veh v1"><svg class="car" viewBox="0 0 260 120" aria-hidden="true"><g class="bodyb"><rect x="70" y="14" width="56" height="9" rx="3" fill="#222"/><rect class="lr" x="72" y="9" width="24" height="8" rx="3" fill="#e53935"/><rect class="lb" x="100" y="9" width="24" height="8" rx="3" fill="#1e63ff"/>
-<path d="M18 78 L24 56 Q30 46 44 44 L62 24 Q66 20 74 20 L150 20 Q160 20 164 28 L170 44 L240 46 Q250 47 251 58 L252 80 Q252 88 244 88 L24 88 Q16 88 18 78Z" fill="#5d5b3e" stroke="#20201a" stroke-width="3"/>
-<path d="M70 28 L60 44 L108 44 L108 28Z M114 28 L114 44 L160 44 L154 30 Q152 28 148 28Z" fill="#a9d6ff" stroke="#20201a" stroke-width="2.5"/>
-<rect x="20" y="60" width="232" height="9" fill="#ffcc00"/><text x="150" y="82" font-family="Barlow,sans-serif" font-weight="800" font-size="13" fill="#fff" text-anchor="middle">SATPOL PP SURAKARTA</text>
-<rect x="18" y="52" width="10" height="7" rx="2" fill="#fff6b0"/><rect x="244" y="52" width="8" height="8" rx="2" fill="#d32f2f"/></g>
-<g transform="translate(62 90)"><g class="wh"><circle r="19" fill="#1b1b1b"/><circle r="9" fill="#9a9a9a"/><path d="M-9 0H9M0 -9V9" stroke="#555" stroke-width="3"/></g></g><g transform="translate(206 90)"><g class="wh"><circle r="19" fill="#1b1b1b"/><circle r="9" fill="#9a9a9a"/><path d="M-9 0H9M0 -9V9" stroke="#555" stroke-width="3"/></g></g></svg></div>
+   <img class="veh v1" src="assets/mobil_satpol.png" alt="">
    <img class="veh v2" src="assets/trc_b.png" alt=""><img class="veh v3" src="assets/trc_a.png" alt="">
    <div class="lbl">PATROLI &amp; TRC SAPUJAGAT</div>
   </div>
  </div>
- <div class="credit">Dikembangkan oleh <b>Humas Satpol PP Kota Surakarta</b> · Developer: <b>Ahmad Rizal Sofian, S.H.</b> (Polisi Pamong Praja Ahli Pertama) · Versi 1.0 · semua nama karakter, ormas, LSM & partai di dalam game fiktif</div>
+ <div class="credit"><div>Karya inovasi <b>Ahmad Rizal Sofian, S.H.</b>, Polisi Pamong Praja Ahli Pertama · Satuan Polisi Pamong Praja Kota Surakarta · © 2026 · Versi 1.1</div><div class="fk">Semua nama tokoh, ormas, LSM, dan partai dalam game ini fiktif.</div></div>
 </section>
 
 <section id="quiz" class="scr" style="align-items:flex-start;justify-content:center;overflow:auto;background:radial-gradient(circle at 50% 0,#1a1f9a,#060824 75%);padding:24px 14px">
  <div id="qbox" style="width:min(980px,100%);text-align:center"></div>
 </section>
 <section id="roles" class="scr">
- <h2 class="cond">Pilih peran</h2>
+ <div class="row" style="gap:10px;align-items:center"><button class="btn" id="bBack" aria-label="Kembali ke halaman muka">← Kembali</button><h2 class="cond" style="margin:0">Pilih peran</h2></div>
  <div class="sm">Pilih jabatan sesuai struktur Satpol PP Kota Surakarta. Setiap jabatan punya keunggulan khusus.</div>
- <div class="rfoot" style="position:sticky;top:0;z-index:5;background:var(--bg,#0a0d33);padding:10px 0;margin:6px 0 10px;border-bottom:1px solid var(--line)">
+ <div class="ropts" style="display:flex;flex-direction:column;gap:8px;margin:8px 0">
+  <div class="diffsel" style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="sm">Mode:</span><button class="chip on" data-md="cerita" title="Misi terarah untuk pemain baru">Cerita: Hari Pertama</button><button class="chip" data-md="bebas" title="Langsung ke permainan tanpa akhir">Bebas</button></div>
+  <div class="diffsel" style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="sm">Asisten Wreksa:</span><button class="chip on" data-as="2">Lengkap</button><button class="chip" data-as="1">Pengingat saja</button><button class="chip" data-as="0">Mati</button><label class="sm" style="display:flex;gap:6px;align-items:center;margin-left:6px"><input type="checkbox" id="cUnlock" style="width:20px;height:20px;min-height:0;padding:0;margin:0;flex:none"> Buka semua fitur sejak awal</label></div>
   <div class="diffsel" style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="sm">Tingkat kesulitan:</span><button class="chip" data-df="0">Mudah</button><button class="chip on" data-df="1">Normal</button><button class="chip" data-df="2">Sulit</button></div>
+  </div>
+ <div class="rfoot" style="position:sticky;top:0;z-index:5;background:var(--bg,#0a0d33);padding:10px 0;margin:6px 0 10px;border-bottom:1px solid var(--line)">
   <label class="sm" for="pname">Nama karakter (fiktif)</label>
   <input id="pname" maxlength="28">
   <button class="btn" id="bRand">Acak nama</button>
@@ -292,6 +296,7 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
   </div>
   <div class="side">
    <div class="tabs" id="tabs"></div>
+   <div class="misi" id="misi" style="display:none"></div>
    <div class="plist" id="plist"></div>
   </div>
  </div>
@@ -306,6 +311,7 @@ h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.
 </section>
 <div class="ov" id="ov"><div class="mod" id="mod"></div></div>
 <div class="toasts" id="toasts"></div>
+<button class="helpfab" id="bHelp" aria-label="Bingung? Tanya Wreksa"><img src="assets/wreksa.png" alt=""><span>?</span></button>
 <div class="guide" id="guide"><img src="assets/wreksa.png" alt="Wreksa"><div class="bubble" id="gtext"></div></div>
 
 <script src="game.js"></script>
